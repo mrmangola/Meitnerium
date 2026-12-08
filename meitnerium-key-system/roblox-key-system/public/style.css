@@ -17,3 +17,69 @@ body{background:#080808;color:#f1f1f1}
 .stat-card{background:#141414;border-color:#ffffff12}.login-panel input,.create-panel select,.search-wrap input{background:#0d0d0d;border-color:#ffffff16}
 .login-panel input:focus,.create-panel select:focus,.search-wrap input:focus{border-color:#a1a1aa}
 .new-key-box{border-color:#a1a1aa55}.new-key-box code,td code{color:#d4d4d8}
+
+
+/* OpenCode-inspired near-black interface */
+:root{
+  color-scheme:dark;
+  --bg:#090909;
+  --panel:#111111;
+  --line:#262626;
+  --muted:#858585;
+  --text:#ededed;
+  --accent:#e5e5e5;
+  --accent2:#a3a3a3;
+  --green:#b5b5b5;
+  --red:#d0a0a0;
+}
+html,body{background:#090909!important;color:#ededed}
+body{background-image:none!important}
+.ambient{display:none!important}
+.topbar{background:#090909;border-bottom:1px solid #202020}
+.hero{background:transparent}
+.hero h1 span,.dash-heading h1 span,.login-panel h1 span{
+  background:none!important;color:#f2f2f2!important;
+  -webkit-text-fill-color:#f2f2f2;
+}
+.eyebrow,.feature-row b,.nav-admin span{color:#bdbdbd}
+.live-dot{background:#a3a3a3;box-shadow:none}
+.panel,.stat-card{
+  background:#111!important;
+  border:1px solid #262626!important;
+  box-shadow:0 12px 40px #0008!important;
+  backdrop-filter:none!important;
+}
+.panel h2,.step strong,.stat-card strong{color:#ededed}
+.muted,.lead,.step small,.status-line,.secure-note,footer{color:#858585}
+.lock-icon,.step-number{
+  background:#181818!important;color:#d4d4d4!important;
+  border:1px solid #303030!important;
+}
+.step{border-top:1px solid #252525}
+.button.primary{
+  color:#090909!important;background:#ededed!important;
+  border:1px solid #ededed!important;box-shadow:none!important;
+}
+.button.primary:hover{background:#d4d4d4!important;filter:none}
+.button.ghost{
+  color:#d4d4d4!important;background:#151515!important;
+  border:1px solid #303030!important;
+}
+.button.ghost:hover{background:#202020!important}
+.login-panel input,.create-panel select,.search-wrap input{
+  background:#090909!important;color:#ededed!important;
+  border:1px solid #303030!important;
+}
+.login-panel input:focus,.create-panel select:focus,.search-wrap input:focus{
+  border-color:#888!important;box-shadow:none!important;
+}
+.new-key-box{background:#151515!important;border:1px dashed #555!important}
+.new-key-box code,td code{color:#e0e0e0!important}
+td{color:#c4c4c4;border-bottom:1px solid #222}
+th{color:#858585;border-bottom:1px solid #303030}
+.actions button{background:#171717;border:1px solid #303030;color:#ccc}
+.pill.active,.pill.expired,.pill.revoked{background:#1b1b1b;color:#c4c4c4}
+.toast{background:#171717;border:1px solid #303030;color:#eee}
+.result-panel{background:#111;border:1px solid #262626}
+.key-output{background:#171717;border:1px dashed #555;color:#eee}
+.text-link{color:#d0d0d0}
