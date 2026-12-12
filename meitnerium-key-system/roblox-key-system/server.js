@@ -73,7 +73,7 @@ app.use(helmet({
   },
   crossOriginEmbedderPolicy: false
 }));
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "17mb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
 app.use(session({
@@ -96,6 +96,257 @@ app.use(session({
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
 const publicLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+
+
+function bearerToken(req) {
+  const value = String(req.headers.authorization || "");
+  const match = value.match(/^Bearer ([a-f0-9]{64})$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+async function getLoaderSession(req, deviceId) {
+  const token = bearerToken(req);
+  if (!token || typeof deviceId !== "string" || deviceId.length < 8 || deviceId.length > 256) return null;
+  const tokenHash = sha256(token);
+  const deviceHash = sha256(deviceId);
+  const result = await pool.query(
+    `SELECT s.id AS session_id, s.device_hash, s.expires_at AS session_expires_at,
+            k.id AS license_id, k.revoked_at, k.expires_at AS key_expires_at,
+            k.hwid_enabled, k.hwid_hash
+     FROM loader_sessions s
+     JOIN license_keys k ON k.id = s.license_key_id
+     WHERE s.token_hash = $1 AND s.device_hash = $2 AND s.expires_at > NOW()
+     LIMIT 1`,
+    [tokenHash, deviceHash]
+  );
+  if (!result.rowCount) return null;
+  const row = result.rows[0];
+  if (row.revoked_at || new Date(row.key_expires_at).getTime() <= Date.now()) return null;
+  if (row.hwid_enabled && row.hwid_hash !== deviceHash) return null;
+  return { ...row, tokenHash, deviceHash };
+}
+
+const LOADER_SESSION_SECONDS = 600;
+const LOADER_DELIVERY_SECONDS = 45;
+const LOADER_MAX_BYTES = 16 * 1024 * 1024;
+
+const LOADER_BOOTSTRAP = String.raw`-- Meitnerium remote loader
+-- The bootstrap is public; script source delivery requires a valid Meitnerium key.
+local API = "__API_ORIGIN__"
+local HttpService = game:GetService("HttpService")
+
+local requestFn
+pcall(function() if type(request) == "function" then requestFn = request end end)
+pcall(function() if not requestFn and type(http_request) == "function" then requestFn = http_request end end)
+pcall(function() if not requestFn and syn and type(syn.request) == "function" then requestFn = syn.request end end)
+if not requestFn then warn("[Meitnerium] This executor does not expose request().") return end
+if type(loadstring) ~= "function" then warn("[Meitnerium] loadstring is unavailable in this environment.") return end
+
+local function deviceId()
+  local ok, value = pcall(function()
+    if type(gethwid) == "function" then return gethwid() end
+    return game:GetService("RbxAnalyticsService"):GetClientId()
+  end)
+  if ok and type(value) == "string" and #value >= 8 and #value <= 256 then return value end
+  return nil
+end
+
+local DEVICE = deviceId()
+if not DEVICE then warn("[Meitnerium] Could not identify this device.") return end
+
+local function send(method, route, body, token)
+  local headers = { ["Accept"] = "application/json" }
+  if body ~= nil then headers["Content-Type"] = "application/json" end
+  if token then headers["Authorization"] = "Bearer " .. token end
+  local ok, response = pcall(requestFn, {
+    Url = API .. route,
+    Method = method,
+    Headers = headers,
+    Body = body ~= nil and HttpService:JSONEncode(body) or nil
+  })
+  if not ok or type(response) ~= "table" then return 0, "" end
+  local status = tonumber(response.StatusCode or response.Status or response.status_code or response.statusCode) or 0
+  local content = response.Body or response.body or ""
+  return status, tostring(content)
+end
+
+local function decode(raw)
+  local ok, value = pcall(function() return HttpService:JSONDecode(raw) end)
+  return ok and type(value) == "table" and value or nil
+end
+
+local old
+pcall(function()
+  local G = (type(getgenv) == "function" and getgenv()) or _G
+  old = G.__MEITNERIUM_LOADER_GUI
+  if old and old.Destroy then old:Destroy() end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "MeitneriumLoader"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local parented = pcall(function()
+  if type(gethui) == "function" then gui.Parent = gethui() end
+end)
+if not parented or not gui.Parent then
+  pcall(function() gui.Parent = game:GetService("CoreGui") end)
+end
+if not gui.Parent then
+  pcall(function() gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") end)
+end
+if not gui.Parent then warn("[Meitnerium] Could not create the loader panel.") return end
+pcall(function()
+  local G = (type(getgenv) == "function" and getgenv()) or _G
+  G.__MEITNERIUM_LOADER_GUI = gui
+end)
+
+local shade = Instance.new("Frame")
+shade.Size = UDim2.fromScale(1, 1)
+shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+shade.BackgroundTransparency = 0.35
+shade.BorderSizePixel = 0
+shade.Parent = gui
+
+local panel = Instance.new("Frame")
+panel.Size = UDim2.fromOffset(390, 230)
+panel.Position = UDim2.fromScale(0.5, 0.5)
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.BackgroundColor3 = Color3.fromRGB(16, 16, 16)
+panel.BorderSizePixel = 0
+panel.Parent = shade
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
+local outline = Instance.new("UIStroke", panel)
+outline.Color = Color3.fromRGB(58, 58, 58)
+
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1
+title.Position = UDim2.fromOffset(22, 18)
+title.Size = UDim2.new(1, -44, 0, 30)
+title.Font = Enum.Font.GothamBold
+title.Text = "MEITNERIUM"
+title.TextColor3 = Color3.fromRGB(245, 245, 245)
+title.TextSize = 19
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = panel
+
+local subtitle = Instance.new("TextLabel")
+subtitle.BackgroundTransparency = 1
+subtitle.Position = UDim2.fromOffset(22, 49)
+subtitle.Size = UDim2.new(1, -44, 0, 20)
+subtitle.Font = Enum.Font.Gotham
+subtitle.Text = "Enter your 24-hour access key"
+subtitle.TextColor3 = Color3.fromRGB(145, 145, 145)
+subtitle.TextSize = 12
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = panel
+
+local input = Instance.new("TextBox")
+input.Position = UDim2.fromOffset(22, 88)
+input.Size = UDim2.new(1, -44, 0, 42)
+input.BackgroundColor3 = Color3.fromRGB(9, 9, 9)
+input.BorderSizePixel = 0
+input.ClearTextOnFocus = false
+input.Font = Enum.Font.Code
+input.PlaceholderText = "RBX-..."
+input.PlaceholderColor3 = Color3.fromRGB(100, 100, 100)
+input.Text = ""
+input.TextColor3 = Color3.fromRGB(240, 240, 240)
+input.TextSize = 14
+input.Parent = panel
+Instance.new("UICorner", input).CornerRadius = UDim.new(0, 8)
+
+local button = Instance.new("TextButton")
+button.Position = UDim2.fromOffset(22, 144)
+button.Size = UDim2.new(1, -44, 0, 40)
+button.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+button.BorderSizePixel = 0
+button.Font = Enum.Font.GothamBold
+button.Text = "VERIFY AND LOAD"
+button.TextColor3 = Color3.fromRGB(12, 12, 12)
+button.TextSize = 12
+button.Parent = panel
+Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+
+local status = Instance.new("TextLabel")
+status.BackgroundTransparency = 1
+status.Position = UDim2.fromOffset(22, 190)
+status.Size = UDim2.new(1, -44, 0, 22)
+status.Font = Enum.Font.Gotham
+status.Text = "Waiting for key"
+status.TextColor3 = Color3.fromRGB(145, 145, 145)
+status.TextSize = 11
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.Parent = panel
+
+local busy = false
+button.MouseButton1Click:Connect(function()
+  if busy then return end
+  local key = input.Text:gsub("^%s+", ""):gsub("%s+$", "")
+  if key == "" then status.Text = "Enter your access key first." return end
+  busy = true
+  button.Text = "VERIFYING..."
+  status.Text = "Checking your license..."
+  task.spawn(function()
+    local ok, err = pcall(function()
+      local code, raw = send("POST", "/api/loader/session", { key = key, device_id = DEVICE })
+      local session = decode(raw)
+      if code ~= 200 or not session or session.success ~= true or type(session.token) ~= "string" then
+        error(session and session.error or "KEY_INVALID")
+      end
+      local token = session.token
+      local function renew()
+        local s, b = send("POST", "/api/loader/session/renew", { device_id = DEVICE }, token)
+        local data = decode(b)
+        if s == 200 and data and data.success == true and type(data.token) == "string" then token = data.token return true end
+        return false
+      end
+      local dcode, draw = send("POST", "/api/loader/delivery", { device_id = DEVICE }, token)
+      local deliveryResponse = decode(draw)
+      if dcode ~= 200 or not deliveryResponse or deliveryResponse.success ~= true then
+        error(deliveryResponse and deliveryResponse.error or "DELIVERY_FAILED")
+      end
+      local d = deliveryResponse.delivery
+      if type(d) ~= "table" or type(d.url) ~= "string" or type(d.sha256) ~= "string" or #d.sha256 ~= 64
+        or type(d.size) ~= "number" or d.size < 1 or d.size > 16777216 or type(d.version) ~= "string" then
+        error("DELIVERY_INVALID")
+      end
+      status.Text = "Downloading version " .. d.version .. "..."
+      local payloadCode, payload = send("GET", d.url, nil, nil)
+      if payloadCode ~= 200 or #payload ~= d.size then error("PAYLOAD_SIZE_MISMATCH") end
+      local hashFn
+      pcall(function() if crypt and type(crypt.hash) == "function" then hashFn = crypt.hash end end)
+      if not hashFn then error("EXECUTOR_NEEDS_SHA256") end
+      local hashOk, digest = pcall(hashFn, payload, "sha256")
+      if not hashOk or type(digest) ~= "string" or digest:lower() ~= d.sha256:lower() then
+        error("PAYLOAD_INTEGRITY_FAILED")
+      end
+      local compiled, chunk = pcall(loadstring, payload, "=Meitnerium")
+      if not compiled or type(chunk) ~= "function" then error("COMPILE_FAILED") end
+      status.Text = "Verified. Starting Meitnerium..."
+      button.Text = "LOADED"
+      task.spawn(function()
+        while task.wait(420) do
+          if not renew() then
+            warn("[Meitnerium] Loader session expired. Run the loader again.")
+            break
+          end
+        end
+      end)
+      gui:Destroy()
+      local runOk, runErr = pcall(chunk)
+      if not runOk then warn("[Meitnerium] Script runtime error: " .. tostring(runErr)) end
+    end)
+    if not ok then
+      status.Text = "Load failed: " .. tostring(err)
+      status.TextColor3 = Color3.fromRGB(230, 125, 125)
+      button.Text = "TRY AGAIN"
+      warn("[Meitnerium] " .. tostring(err))
+    end
+    busy = false
+  end)
+end)
+`;
 
 function sha256(value) {
   return crypto.createHash("sha256").update(String(value)).digest("hex");
@@ -214,6 +465,40 @@ async function initDb() {
       detail TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS loader_releases (
+      id BIGSERIAL PRIMARY KEY,
+      version TEXT NOT NULL,
+      source TEXT NOT NULL,
+      sha256 TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS loader_current_release (
+      singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton = TRUE),
+      release_id BIGINT NOT NULL REFERENCES loader_releases(id)
+    );
+    CREATE TABLE IF NOT EXISTS loader_sessions (
+      id BIGSERIAL PRIMARY KEY,
+      token_hash TEXT NOT NULL UNIQUE,
+      license_key_id BIGINT NOT NULL REFERENCES license_keys(id) ON DELETE CASCADE,
+      device_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      last_seen_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS loader_sessions_license_idx ON loader_sessions(license_key_id);
+    CREATE INDEX IF NOT EXISTS loader_sessions_expiry_idx ON loader_sessions(expires_at);
+    CREATE TABLE IF NOT EXISTS loader_deliveries (
+      token_hash TEXT PRIMARY KEY,
+      session_id BIGINT NOT NULL REFERENCES loader_sessions(id) ON DELETE CASCADE,
+      release_id BIGINT NOT NULL REFERENCES loader_releases(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS loader_deliveries_expiry_idx ON loader_deliveries(expires_at);
+
     CREATE TABLE IF NOT EXISTS lootlabs_claims (
       puid_hash TEXT PRIMARY KEY,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -276,6 +561,230 @@ app.get("/api/public/lootlabs-start", publicLimiter, async (_req, res) => {
     return res.status(500).send("Could not start LootLabs checkout.");
   }
 });
+
+app.get("/loader.lua", (_req, res) => {
+  res.set({
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer"
+  });
+  res.send(LOADER_BOOTSTRAP.replaceAll("__API_ORIGIN__", APP_URL));
+});
+
+// Admin-only script publishing. Each publish creates an immutable release.
+app.get("/api/admin/loader/current", requireAdmin, async (_req, res) => {
+  const result = await pool.query(
+    `SELECT r.id, r.version, r.source, r.sha256, r.size_bytes
+     FROM loader_current_release c
+     JOIN loader_releases r ON r.id = c.release_id
+     WHERE c.singleton = TRUE`
+  );
+  res.json(result.rowCount ? result.rows[0] : { id: null, version: "", source: "", sha256: "", size_bytes: 0 });
+});
+
+app.get("/api/admin/loader/releases", requireAdmin, async (_req, res) => {
+  const result = await pool.query(
+    `SELECT r.id, r.version, r.sha256, r.size_bytes, r.created_at,
+            (c.release_id = r.id) AS current
+     FROM loader_releases r
+     LEFT JOIN loader_current_release c ON c.singleton = TRUE
+     ORDER BY r.id DESC LIMIT 30`
+  );
+  res.json(result.rows);
+});
+
+app.post("/api/admin/loader/publish", requireAdmin, async (req, res) => {
+  const source = typeof req.body?.source === "string" ? req.body.source : "";
+  const version = String(req.body?.version || "").trim();
+  const size = Buffer.byteLength(source, "utf8");
+  if (!source.trim()) return res.status(400).json({ error: "Paste a Luau script before publishing." });
+  if (size > LOADER_MAX_BYTES) return res.status(413).json({ error: "Script exceeds the 16 MB limit." });
+  if (!/^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(version)) {
+    return res.status(400).json({ error: "Use a version label such as 1.0.0." });
+  }
+  const digest = sha256(source);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const inserted = await client.query(
+      `INSERT INTO loader_releases(version, source, sha256, size_bytes)
+       VALUES($1, $2, $3, $4) RETURNING id`,
+      [version, source, digest, size]
+    );
+    await client.query(
+      `INSERT INTO loader_current_release(singleton, release_id)
+       VALUES(TRUE, $1)
+       ON CONFLICT(singleton) DO UPDATE SET release_id = EXCLUDED.release_id`,
+      [inserted.rows[0].id]
+    );
+    await client.query("COMMIT");
+    await audit("loader.published", `Published Meitnerium v${version} (${size} bytes)`);
+    res.status(201).json({ success: true, id: inserted.rows[0].id, version, sha256: digest, size_bytes: size });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Loader publish failed:", error.message);
+    res.status(500).json({ error: "Could not publish the script." });
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/api/admin/loader/rollback/:id", requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid release." });
+  const result = await pool.query("SELECT id, version FROM loader_releases WHERE id = $1", [id]);
+  if (!result.rowCount) return res.status(404).json({ error: "Release not found." });
+  await pool.query(
+    `INSERT INTO loader_current_release(singleton, release_id)
+     VALUES(TRUE, $1)
+     ON CONFLICT(singleton) DO UPDATE SET release_id = EXCLUDED.release_id`,
+    [id]
+  );
+  await audit("loader.rollback", `Rolled back Meitnerium loader to v${result.rows[0].version} (#${id})`);
+  res.json({ success: true, id, version: result.rows[0].version });
+});
+
+// Loader key -> short-lived device-bound session. Only a hash of the token is stored.
+app.post("/api/loader/session", publicLimiter, async (req, res) => {
+  const key = String(req.body?.key || "").trim();
+  const deviceId = String(req.body?.device_id || "").trim();
+  if (key.length < 12 || key.length > 100 || deviceId.length < 8 || deviceId.length > 256) {
+    return res.status(400).json({ success: false, error: "BAD_REQUEST" });
+  }
+  const found = await pool.query("SELECT * FROM license_keys WHERE key_hash = $1 LIMIT 1", [sha256(key)]);
+  if (!found.rowCount || keyStatus(found.rows[0]) !== "active") {
+    return res.status(403).json({ success: false, error: "KEY_INVALID" });
+  }
+  const license = found.rows[0];
+  const deviceHash = sha256(deviceId);
+  if (license.hwid_enabled) {
+    const locked = await pool.query(
+      `UPDATE license_keys
+       SET hwid_hash = COALESCE(hwid_hash, $2), last_used_at = NOW(), use_count = use_count + 1
+       WHERE id = $1 AND (hwid_hash IS NULL OR hwid_hash = $2)
+       RETURNING id`,
+      [license.id, deviceHash]
+    );
+    if (!locked.rowCount) return res.status(403).json({ success: false, error: "DEVICE_MISMATCH" });
+  } else {
+    await pool.query("UPDATE license_keys SET last_used_at = NOW(), use_count = use_count + 1 WHERE id = $1", [license.id]);
+  }
+  const token = crypto.randomBytes(32).toString("hex");
+  await pool.query(
+    `INSERT INTO loader_sessions(token_hash, license_key_id, device_hash, expires_at)
+     VALUES($1, $2, $3, NOW() + ($4 * INTERVAL '1 second'))`,
+    [sha256(token), license.id, deviceHash, LOADER_SESSION_SECONDS]
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, token, expires_in: LOADER_SESSION_SECONDS });
+});
+
+app.post("/api/loader/session/renew", publicLimiter, async (req, res) => {
+  const deviceId = String(req.body?.device_id || "").trim();
+  const oldToken = bearerToken(req);
+  if (!oldToken || deviceId.length < 8 || deviceId.length > 256) {
+    return res.status(400).json({ success: false, error: "BAD_REQUEST" });
+  }
+  const oldHash = sha256(oldToken);
+  const newToken = crypto.randomBytes(32).toString("hex");
+  const newHash = sha256(newToken);
+  const result = await pool.query(
+    `UPDATE loader_sessions s
+     SET token_hash = $3,
+         expires_at = NOW() + ($4 * INTERVAL '1 second'),
+         last_seen_at = NOW()
+     FROM license_keys k
+     WHERE s.token_hash = $1 AND s.device_hash = $2
+       AND s.expires_at > NOW()
+       AND k.id = s.license_key_id
+       AND k.revoked_at IS NULL AND k.expires_at > NOW()
+       AND (NOT k.hwid_enabled OR k.hwid_hash = s.device_hash)
+     RETURNING s.id`,
+    [oldHash, sha256(deviceId), newHash, LOADER_SESSION_SECONDS]
+  );
+  if (!result.rowCount) return res.status(403).json({ success: false, error: "SESSION_INVALID" });
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, token: newToken, expires_in: LOADER_SESSION_SECONDS });
+});
+
+app.post("/api/loader/delivery", publicLimiter, async (req, res) => {
+  const deviceId = String(req.body?.device_id || "").trim();
+  const session = await getLoaderSession(req, deviceId);
+  if (!session) return res.status(403).json({ success: false, error: "SESSION_INVALID" });
+  const current = await pool.query(
+    `SELECT r.id, r.version, r.sha256, r.size_bytes
+     FROM loader_current_release c
+     JOIN loader_releases r ON r.id = c.release_id
+     WHERE c.singleton = TRUE`
+  );
+  if (!current.rowCount) return res.status(503).json({ success: false, error: "RELEASE_UNAVAILABLE" });
+  const release = current.rows[0];
+  const deliveryToken = crypto.randomBytes(32).toString("hex");
+  await pool.query(
+    `INSERT INTO loader_deliveries(token_hash, session_id, release_id, expires_at)
+     VALUES($1, $2, $3, NOW() + ($4 * INTERVAL '1 second'))`,
+    [sha256(deliveryToken), session.session_id, release.id, LOADER_DELIVERY_SECONDS]
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({
+    success: true,
+    delivery: {
+      url: `/api/loader/payload?t=${deliveryToken}`,
+      sha256: release.sha256,
+      size: release.size_bytes,
+      version: release.version
+    }
+  });
+});
+
+app.get("/api/loader/payload", publicLimiter, async (req, res) => {
+  const token = String(req.query.t || "").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(token)) return res.status(404).send("Not found.");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT d.token_hash, d.session_id, r.source, s.device_hash,
+              s.expires_at AS session_expires_at, k.revoked_at,
+              k.expires_at AS key_expires_at, k.hwid_enabled, k.hwid_hash
+       FROM loader_deliveries d
+       JOIN loader_sessions s ON s.id = d.session_id
+       JOIN license_keys k ON k.id = s.license_key_id
+       JOIN loader_releases r ON r.id = d.release_id
+       WHERE d.token_hash = $1 AND d.consumed_at IS NULL
+         AND d.expires_at > NOW() AND s.expires_at > NOW()
+       FOR UPDATE OF d`,
+      [sha256(token)]
+    );
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).send("Delivery unavailable.");
+    }
+    const row = result.rows[0];
+    if (row.revoked_at || new Date(row.key_expires_at).getTime() <= Date.now()
+      || (row.hwid_enabled && row.hwid_hash !== row.device_hash)) {
+      await client.query("ROLLBACK");
+      return res.status(403).send("License unavailable.");
+    }
+    await client.query("UPDATE loader_deliveries SET consumed_at = NOW() WHERE token_hash = $1", [sha256(token)]);
+    await client.query("COMMIT");
+    res.set({
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    });
+    return res.send(row.source);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Loader payload delivery failed:", error.message);
+    return res.status(500).send("Delivery failed.");
+  } finally {
+    client.release();
+  }
+});
+
 app.get("/api/auth/status", (req, res) => res.json({ authenticated: req.session?.admin === true }));
 app.post("/api/auth/login", authLimiter, async (req, res) => {
   const { username, password } = req.body || {};
