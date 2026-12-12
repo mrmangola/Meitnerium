@@ -90,3 +90,6 @@ th{color:#858585;border-bottom:1px solid #303030}
 .provider-panel .muted{margin:10px 0 6px}
 .provider-panel .button{margin-top:12px}
 .provider-panel .button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}.button.secondary{background:#ffffff10;border:1px solid var(--line);color:#dce2f1}
+.provider-logo{width:22px;height:22px;flex:none;border-radius:6px}
+.provider-panel .button{justify-content:flex-start;gap:12px;padding-left:16px}
+.brand-mark-img{filter:drop-shadow(0 0 12px #a78bfa66)}
