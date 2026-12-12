@@ -562,7 +562,12 @@ app.get("/api/public/lootlabs-start", publicLimiter, async (_req, res) => {
   }
 });
 
-app.get("/loader.lua", (_req, res) => {
+app.get("/loader.lua", (req, res) => {
+  // Ordinary browser navigation asks for HTML; return a generic not-found page.
+  // This is a convenience guard, not proof of executor identity.
+  if (String(req.headers.accept || "").includes("text/html")) {
+    return res.status(404).type("text/plain").send("Not found.");
+  }
   res.set({
     "Content-Type": "text/plain; charset=utf-8",
     "Cache-Control": "no-store",
