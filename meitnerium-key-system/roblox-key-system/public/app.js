@@ -27,7 +27,13 @@ fetch("/api/public/workink-link")
   .then(d => { workinkUrl = d.url || ""; })
   .catch(() => {});
 
-function openChooser() {
+async function openChooser() {
+  if (!workinkUrl && config.workinkConfigured) {
+    try {
+      const d = await (await fetch("/api/public/workink-link")).json();
+      workinkUrl = d.url || "";
+    } catch {}
+  }
   workinkChoice.disabled = !config.workinkConfigured || !workinkUrl;
   lootlabsChoice.disabled = !config.lootlabsConfigured;
   workinkChoice.textContent = workinkChoice.disabled ? "Work.ink unavailable" : "Continue with Work.ink";
