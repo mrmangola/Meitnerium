@@ -22,13 +22,17 @@
       <div class="step"><span class="step-number">1</span><div><strong>Open the checkpoint</strong><small>Complete the required Work.ink steps.</small></div><span class="step-state">REQUIRED</span></div>
       <div class="step"><span class="step-number">2</span><div><strong>Verify completion</strong><small>Your returned token is checked server-side.</small></div><span class="step-state">AUTO</span></div>
       <div class="step"><span class="step-number">3</span><div><strong>Receive your key</strong><small>Copy your key and use it in your script.</small></div><span class="step-state">24 HOURS</span></div>
-      <a class="button primary full" id="get-key" href="#" rel="nofollow">Continue to Work.ink <span>↗</span></a>
-      <a class="button secondary full"
-         href="/api/public/lootlabs-start"
-         rel="nofollow">
-        Continue to LootLabs
-      </a>
-      <div class="secure-note"><span>◆</span> Keys are verified by our server. Never share your key.</div>
+      <button class="button primary full" id="get-key" type="button">Get key</button>
+      <div class="modal-backdrop" id="provider-modal" hidden>
+        <section class="panel provider-panel">
+          <span class="eyebrow">CHOOSE A CHECKPOINT</span>
+          <h2>Get your key</h2>
+          <p class="muted">Pick how you want to verify. Both options issue the same access key.</p>
+          <button class="button primary full" id="choose-workink" type="button">Continue with Work.ink</button>
+          <button class="button secondary full" id="choose-lootlabs" type="button">Continue with LootLabs</button>
+          <button class="button ghost full" id="close-provider" type="button">Cancel</button>
+        </section>
+      </div>      <div class="secure-note"><span>◆</span> Keys are verified by our server. Never share your key.</div>
       <p class="status-line" id="config-status">Checking configuration…</p>
     </section>
   </main>
