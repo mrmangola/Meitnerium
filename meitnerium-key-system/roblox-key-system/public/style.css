@@ -130,3 +130,10 @@ th{color:#858585;border-bottom:1px solid #303030}
 .loader-release-actions{gap:8px}
 .loader-release-actions .button{margin-top:0;padding:8px 12px;font-size:10px}
 @media(max-width:600px){.loader-manager{padding:18px}.loader-release{align-items:flex-start}.loader-source-label textarea{min-height:240px}}
+
+.loader-install{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 14px;margin:14px 0 18px;border:1px solid #303030;border-radius:9px;background:#090909}
+.loader-install small,.loader-install code{display:block}
+.loader-install small{font-size:9px;letter-spacing:1.2px;color:#858585;margin-bottom:6px}
+.loader-install code{font:11px/1.5 Consolas,monospace;color:#e5e5e5;overflow-wrap:anywhere}
+.loader-install .button{margin-top:0;flex:none}
+@media(max-width:600px){.loader-install{align-items:flex-start;flex-direction:column}.loader-install .button{width:100%}}
