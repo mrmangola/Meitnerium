@@ -86,6 +86,7 @@ $("publish-loader").addEventListener("click", async () => {
   try {
     const result = await api("/api/admin/loader/publish", {
       method: "POST",
+      headers: { "Content-Type": "application/vnd.meitnerium.loader+json" },
       body: JSON.stringify({ source, version })
     });
     toast(`Published v${result.version}.`);
