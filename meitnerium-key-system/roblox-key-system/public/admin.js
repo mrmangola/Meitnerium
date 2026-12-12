@@ -15,7 +15,7 @@ function date(value) { return value ? new Date(value).toLocaleString() : "—"; 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 async function showDashboard() {
   loginView.hidden = true; dashboardView.hidden = false;
-  await Promise.all([loadOverview(), loadKeys(), loadEvents()]);
+  await Promise.all([loadOverview(), loadKeys(), loadEvents(), loadLoaderManager()]);
 }
 async function checkAuth() {
   try { const state = await api("/api/auth/status"); if (state.authenticated) await showDashboard(); }
@@ -45,6 +45,68 @@ async function loadKeys() {
     <td><div class="actions"><button data-action="extend" data-id="${k.id}">+24h</button><button data-action="hwid" data-enabled="${!k.hwidEnabled}" data-id="${k.id}">${k.hwidEnabled ? "Unlock" : "Lock"}</button><button class="danger" data-action="revoke" data-id="${k.id}">Revoke</button><button class="danger" data-action="delete" data-id="${k.id}">Delete</button></div></td>
   </tr>`).join("") : '<tr><td colspan="7" class="empty-cell">No keys found.</td></tr>';
 }
+async function loadLoaderManager() {
+  try {
+    const [current, releases] = await Promise.all([
+      api("/api/admin/loader/current"),
+      api("/api/admin/loader/releases")
+    ]);
+    $("loader-source").value = current.source || "";
+    $("loader-version").value = current.version || "1.0.0";
+    $("loader-source-meta").textContent = current.id
+      ? `Current: v${current.version} · ${Number(current.size_bytes).toLocaleString()} bytes · SHA-256 ${current.sha256.slice(0, 12)}…`
+      : "No script published yet.";
+    $("loader-releases").innerHTML = releases.length ? releases.map(r => `
+      <div class="loader-release">
+        <div><strong>v${escapeHtml(r.version)}</strong><small>${date(r.created_at)} · ${Number(r.size_bytes).toLocaleString()} bytes · ${escapeHtml(r.sha256.slice(0, 12))}…</small></div>
+        <div class="loader-release-actions">${r.current ? '<span class="pill active">CURRENT</span>' : `<button class="button ghost" data-loader-rollback="${r.id}">Restore</button>`}</div>
+      </div>`).join("") : '<p class="muted">No releases yet.</p>';
+  } catch (err) {
+    $("loader-releases").innerHTML = `<p class="form-error">${escapeHtml(err.message)}</p>`;
+  }
+}
+$("publish-loader").addEventListener("click", async () => {
+  const source = $("loader-source").value;
+  const version = $("loader-version").value.trim();
+  const button = $("publish-loader");
+  if (!source.trim()) return toast("Paste a Luau script first.");
+  if (!confirm(`Publish Meitnerium v${version}? This becomes the live loader payload.`)) return;
+  button.disabled = true;
+  button.textContent = "Publishing…";
+  try {
+    const result = await api("/api/admin/loader/publish", {
+      method: "POST",
+      body: JSON.stringify({ source, version })
+    });
+    toast(`Published v${result.version}.`);
+    await loadLoaderManager();
+    await loadEvents();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Publish new version";
+  }
+});
+$("refresh-loader").addEventListener("click", loadLoaderManager);
+$("loader-releases").addEventListener("click", async e => {
+  const button = e.target.closest("button[data-loader-rollback]");
+  if (!button) return;
+  const id = button.dataset.loaderRollback;
+  if (!confirm("Restore this release as the live script?")) return;
+  try {
+    const result = await api(`/api/admin/loader/rollback/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: "{}"
+    });
+    toast(`Restored v${result.version}.`);
+    await loadLoaderManager();
+    await loadEvents();
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
 async function loadEvents() {
   const rows = await api("/api/admin/events");
   $("events-list").innerHTML = rows.length ? rows.slice(0, 8).map(e => `<div class="event"><span class="event-dot"></span><div><strong>${escapeHtml(e.event_type.replaceAll(".", " "))}</strong><small>${escapeHtml(e.detail)}</small><time>${date(e.created_at)}</time></div></div>`).join("") : '<p class="muted">No activity yet.</p>';
