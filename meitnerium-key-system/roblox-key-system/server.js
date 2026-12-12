@@ -264,10 +264,13 @@ app.get("/api/public/lootlabs-start", publicLimiter, async (_req, res) => {
 
     setLootLabsCookie(res, puid);
 
-    const destination = new URL(LOOTLABS_URL);
-    destination.searchParams.set("puid", puid);
+    // Append puid as a raw query parameter. URL.searchParams would rewrite
+    // "?EIDwzLtU" into "?EIDwzLtU=", which breaks the LootLabs link and
+    // shows a blank page.
+    const separator = LOOTLABS_URL.includes("?") ? "&" : "?";
+    const destination = LOOTLABS_URL + separator + "puid=" + encodeURIComponent(puid);
 
-    return res.redirect(302, destination.toString());
+    return res.redirect(302, destination);
   } catch (error) {
     console.error("LootLabs checkout start failed:", error.message);
     return res.status(500).send("Could not start LootLabs checkout.");
