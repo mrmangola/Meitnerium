@@ -73,7 +73,7 @@ app.use(helmet({
   },
   crossOriginEmbedderPolicy: false
 }));
-app.use(express.json({ limit: "17mb" }));
+app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 
 app.use(session({
@@ -92,6 +92,12 @@ app.use(session({
     sameSite: "strict",
     maxAge: 8 * 60 * 60 * 1000
   }
+}));
+
+// Large script payloads are accepted only on the admin publish route, after session middleware.
+app.use("/api/admin/loader/publish", express.json({
+  type: "application/vnd.meitnerium.loader+json",
+  limit: "17mb"
 }));
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
