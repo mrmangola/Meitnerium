@@ -95,7 +95,7 @@ app.use(session({
 }));
 
 // Large script payloads are accepted only on the admin publish route, after session middleware.
-app.use("/api/admin/loader/publish", express.json({
+app.use(["/api/admin/loader/publish", "/api/admin/scripts"], express.json({
   type: "application/vnd.meitnerium.loader+json",
   limit: "17mb"
 }));
@@ -139,6 +139,7 @@ const LOADER_MAX_BYTES = 16 * 1024 * 1024;
 const LOADER_BOOTSTRAP = String.raw`-- Meitnerium remote loader
 -- The bootstrap is public; script source delivery requires a valid Meitnerium key.
 local API = "__API_ORIGIN__"
+local SCRIPT_SLUG = "__SCRIPT_SLUG__"
 local HttpService = game:GetService("HttpService")
 
 local requestFn
@@ -400,7 +401,7 @@ button.MouseButton1Click:Connect(function()
         if s == 200 and data and data.success == true and type(data.token) == "string" then token = data.token return true end
         return false
       end
-      local dcode, draw = send("POST", "/api/loader/delivery", { device_id = DEVICE }, token)
+      local dcode, draw = send("POST", "/api/loader/" .. SCRIPT_SLUG .. "/delivery", { device_id = DEVICE }, token)
       local deliveryResponse = decode(draw)
       if dcode ~= 200 or not deliveryResponse or deliveryResponse.success ~= true then
         error("DELIVERY_HTTP_" .. tostring(dcode) .. ": " .. tostring(deliveryResponse and deliveryResponse.error or draw):sub(1, 180))
@@ -520,6 +521,18 @@ function clearLootLabsCookie(res) {
     path: "/"
   });
 }
+function validScriptSlug(value) {
+  const slug = String(value || "").trim().toLowerCase();
+  const reserved = new Set(["admin", "api", "workink", "lootlabs", "health", "loader.lua"]);
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug) || reserved.has(slug)) return null;
+  return slug;
+}
+function loaderBootstrapFor(slug) {
+  return LOADER_BOOTSTRAP
+    .replaceAll("__API_ORIGIN__", APP_URL)
+    .replaceAll("__SCRIPT_SLUG__", slug);
+}
+
 function requireAdmin(req, res, next) {
   if (!req.session || req.session.admin !== true) return res.status(401).json({ error: "Please sign in." });
   next();
@@ -605,6 +618,38 @@ async function initDb() {
     );
     CREATE INDEX IF NOT EXISTS loader_deliveries_expiry_idx ON loader_deliveries(expires_at);
 
+    CREATE TABLE IF NOT EXISTS loader_apps (
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS loader_app_releases (
+      id BIGSERIAL PRIMARY KEY,
+      app_id BIGINT NOT NULL REFERENCES loader_apps(id) ON DELETE CASCADE,
+      version TEXT NOT NULL,
+      source TEXT NOT NULL,
+      sha256 TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS loader_app_releases_app_idx
+      ON loader_app_releases(app_id, id DESC);
+    CREATE TABLE IF NOT EXISTS loader_app_current_releases (
+      app_id BIGINT PRIMARY KEY REFERENCES loader_apps(id) ON DELETE CASCADE,
+      release_id BIGINT NOT NULL REFERENCES loader_app_releases(id)
+    );
+    CREATE TABLE IF NOT EXISTS loader_app_deliveries (
+      token_hash TEXT PRIMARY KEY,
+      session_id BIGINT NOT NULL REFERENCES loader_sessions(id) ON DELETE CASCADE,
+      release_id BIGINT NOT NULL REFERENCES loader_app_releases(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS loader_app_deliveries_expiry_idx
+      ON loader_app_deliveries(expires_at);
+
     CREATE TABLE IF NOT EXISTS lootlabs_claims (
       puid_hash TEXT PRIMARY KEY,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -622,6 +667,39 @@ async function initDb() {
     CREATE INDEX IF NOT EXISTS lootlabs_claims_expiry_idx
       ON lootlabs_claims(expires_at);
   `);
+
+  const defaultApp = await pool.query(
+    `INSERT INTO loader_apps(name, slug)
+     VALUES('Meitnerium', 'meitnerium')
+     ON CONFLICT(slug) DO UPDATE SET name = EXCLUDED.name
+     RETURNING id`
+  );
+  const defaultAppId = defaultApp.rows[0].id;
+  const legacyRelease = await pool.query(
+    `SELECT r.id, r.version, r.source, r.sha256, r.size_bytes
+     FROM loader_current_release c
+     JOIN loader_releases r ON r.id = c.release_id
+     WHERE c.singleton = TRUE
+       AND NOT EXISTS (
+         SELECT 1 FROM loader_app_current_releases acr WHERE acr.app_id = $1
+       )
+     LIMIT 1`,
+    [defaultAppId]
+  );
+  if (legacyRelease.rowCount) {
+    const old = legacyRelease.rows[0];
+    const migrated = await pool.query(
+      `INSERT INTO loader_app_releases(app_id, version, source, sha256, size_bytes)
+       VALUES($1, $2, $3, $4, $5)
+       RETURNING id`,
+      [defaultAppId, old.version, old.source, old.sha256, old.size_bytes]
+    );
+    await pool.query(
+      `INSERT INTO loader_app_current_releases(app_id, release_id)
+       VALUES($1, $2) ON CONFLICT(app_id) DO NOTHING`,
+      [defaultAppId, migrated.rows[0].id]
+    );
+  }
 }
 async function audit(type, detail) {
   await pool.query("INSERT INTO audit_events(event_type, detail) VALUES($1, $2)", [type, detail.slice(0, 500)]);
@@ -686,7 +764,243 @@ app.get("/loader.lua", (req, res) => {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer"
   });
-  res.send(LOADER_BOOTSTRAP.replaceAll("__API_ORIGIN__", APP_URL));
+  res.send(loaderBootstrapFor("meitnerium"));
+});
+
+
+/* Multi-script loader routes. Each script has its own immutable releases and active pointer. */
+app.get("/:slug/loader.lua", (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).type("text/plain").send("Not found.");
+  if (String(req.headers.accept || "").includes("text/html")) {
+    return res.status(404).type("text/plain").send("Not found.");
+  }
+  pool.query("SELECT id FROM loader_apps WHERE slug = $1 LIMIT 1", [slug])
+    .then(result => {
+      if (!result.rowCount) return res.status(404).type("text/plain").send("Not found.");
+      res.set({
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer"
+      });
+      return res.send(loaderBootstrapFor(slug));
+    })
+    .catch(error => {
+      console.error("Named loader bootstrap failed:", error.message);
+      if (!res.headersSent) res.status(500).type("text/plain").send("Loader unavailable.");
+    });
+});
+
+app.get("/api/admin/scripts", requireAdmin, async (_req, res) => {
+  const result = await pool.query(
+    `SELECT a.id, a.name, a.slug, a.created_at,
+            r.version AS current_version, r.size_bytes AS current_size,
+            r.sha256 AS current_sha256
+     FROM loader_apps a
+     LEFT JOIN loader_app_current_releases c ON c.app_id = a.id
+     LEFT JOIN loader_app_releases r ON r.id = c.release_id
+     ORDER BY a.created_at ASC, a.id ASC`
+  );
+  res.json(result.rows);
+});
+
+app.post("/api/admin/scripts", requireAdmin, async (req, res) => {
+  const name = String(req.body?.name || "").trim();
+  const slug = validScriptSlug(req.body?.slug);
+  if (!name || name.length > 60) return res.status(400).json({ error: "Script name must be between 1 and 60 characters." });
+  if (!slug) return res.status(400).json({ error: "Use a URL slug with lowercase letters, numbers and hyphens." });
+  try {
+    const result = await pool.query(
+      "INSERT INTO loader_apps(name, slug) VALUES($1, $2) RETURNING id, name, slug, created_at",
+      [name, slug]
+    );
+    await audit("loader.script_created", `Created script ${name} (/${slug}/loader.lua)`);
+    return res.status(201).json({ success: true, script: result.rows[0], url: `${APP_URL}/${slug}/loader.lua` });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "That script URL is already in use." });
+    console.error("Script creation failed:", error.message);
+    return res.status(500).json({ error: "Could not create the script." });
+  }
+});
+
+app.get("/api/admin/scripts/:slug/current", requireAdmin, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ error: "Script not found." });
+  const result = await pool.query(
+    `SELECT r.id, r.version, r.source, r.sha256, r.size_bytes
+     FROM loader_apps a
+     LEFT JOIN loader_app_current_releases c ON c.app_id = a.id
+     LEFT JOIN loader_app_releases r ON r.id = c.release_id
+     WHERE a.slug = $1 LIMIT 1`,
+    [slug]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Script not found." });
+  res.json(result.rows[0].id ? result.rows[0] : { id: null, version: "", source: "", sha256: "", size_bytes: 0 });
+});
+
+app.get("/api/admin/scripts/:slug/releases", requireAdmin, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ error: "Script not found." });
+  const result = await pool.query(
+    `SELECT r.id, r.version, r.sha256, r.size_bytes, r.created_at,
+            (c.release_id = r.id) AS current
+     FROM loader_app_releases r
+     JOIN loader_apps a ON a.id = r.app_id
+     LEFT JOIN loader_app_current_releases c ON c.app_id = a.id
+     WHERE a.slug = $1
+     ORDER BY r.id DESC LIMIT 30`,
+    [slug]
+  );
+  res.json(result.rows);
+});
+
+app.post("/api/admin/scripts/:slug/publish", requireAdmin, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ error: "Script not found." });
+  const source = typeof req.body?.source === "string" ? req.body.source : "";
+  const version = String(req.body?.version || "").trim();
+  const size = Buffer.byteLength(source, "utf8");
+  if (!source.trim()) return res.status(400).json({ error: "Paste a Luau script before publishing." });
+  if (size > LOADER_MAX_BYTES) return res.status(413).json({ error: "Script exceeds the 16 MB limit." });
+  if (!/^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(version)) {
+    return res.status(400).json({ error: "Use a version label such as 1.0.0." });
+  }
+  const digest = sha256(source);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const appResult = await client.query("SELECT id, name FROM loader_apps WHERE slug = $1 FOR UPDATE", [slug]);
+    if (!appResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Script not found." });
+    }
+    const inserted = await client.query(
+      `INSERT INTO loader_app_releases(app_id, version, source, sha256, size_bytes)
+       VALUES($1, $2, $3, $4, $5) RETURNING id`,
+      [appResult.rows[0].id, version, source, digest, size]
+    );
+    await client.query(
+      `INSERT INTO loader_app_current_releases(app_id, release_id)
+       VALUES($1, $2)
+       ON CONFLICT(app_id) DO UPDATE SET release_id = EXCLUDED.release_id`,
+      [appResult.rows[0].id, inserted.rows[0].id]
+    );
+    await client.query("COMMIT");
+    await audit("loader.script_published", `Published ${appResult.rows[0].name} v${version} (${size} bytes)`);
+    return res.status(201).json({ success: true, id: inserted.rows[0].id, slug, version, sha256: digest, size_bytes: size });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Named script publish failed:", error.message);
+    return res.status(500).json({ error: "Could not publish the script." });
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/api/admin/scripts/:slug/rollback/:id", requireAdmin, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  const id = Number(req.params.id);
+  if (!slug || !Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: "Invalid release." });
+  const result = await pool.query(
+    `SELECT r.id, r.version, a.id AS app_id
+     FROM loader_app_releases r
+     JOIN loader_apps a ON a.id = r.app_id
+     WHERE r.id = $1 AND a.slug = $2`,
+    [id, slug]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Release not found for this script." });
+  await pool.query(
+    `INSERT INTO loader_app_current_releases(app_id, release_id)
+     VALUES($1, $2)
+     ON CONFLICT(app_id) DO UPDATE SET release_id = EXCLUDED.release_id`,
+    [result.rows[0].app_id, id]
+  );
+  await audit("loader.script_rollback", `Restored ${slug} to v${result.rows[0].version} (#${id})`);
+  res.json({ success: true, id, version: result.rows[0].version });
+});
+
+app.post("/api/loader/:slug/delivery", publicLimiter, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ success: false, error: "SCRIPT_NOT_FOUND" });
+  const deviceId = String(req.body?.device_id || "").trim();
+  const session = await getLoaderSession(req, deviceId);
+  if (!session) return res.status(403).json({ success: false, error: "SESSION_INVALID" });
+  const current = await pool.query(
+    `SELECT r.id, r.version, r.sha256, r.size_bytes
+     FROM loader_apps a
+     JOIN loader_app_current_releases c ON c.app_id = a.id
+     JOIN loader_app_releases r ON r.id = c.release_id
+     WHERE a.slug = $1 LIMIT 1`,
+    [slug]
+  );
+  if (!current.rowCount) return res.status(503).json({ success: false, error: "RELEASE_UNAVAILABLE" });
+  const release = current.rows[0];
+  const deliveryToken = crypto.randomBytes(32).toString("hex");
+  await pool.query(
+    `INSERT INTO loader_app_deliveries(token_hash, session_id, release_id, expires_at)
+     VALUES($1, $2, $3, NOW() + ($4 * INTERVAL '1 second'))`,
+    [sha256(deliveryToken), session.session_id, release.id, LOADER_DELIVERY_SECONDS]
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({
+    success: true,
+    delivery: {
+      url: `/api/loader/${slug}/payload?t=${deliveryToken}`,
+      sha256: release.sha256,
+      size: release.size_bytes,
+      version: release.version
+    }
+  });
+});
+
+app.get("/api/loader/:slug/payload", publicLimiter, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  const token = String(req.query.t || "").toLowerCase();
+  if (!slug || !/^[a-f0-9]{64}$/.test(token)) return res.status(404).send("Not found.");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT d.token_hash, d.session_id, r.source, s.device_hash,
+              k.revoked_at, k.expires_at AS key_expires_at,
+              k.hwid_enabled, k.hwid_hash
+       FROM loader_app_deliveries d
+       JOIN loader_sessions s ON s.id = d.session_id
+       JOIN license_keys k ON k.id = s.license_key_id
+       JOIN loader_app_releases r ON r.id = d.release_id
+       JOIN loader_apps a ON a.id = r.app_id
+       WHERE a.slug = $1 AND d.token_hash = $2 AND d.consumed_at IS NULL
+         AND d.expires_at > NOW() AND s.expires_at > NOW()
+       FOR UPDATE OF d`,
+      [slug, sha256(token)]
+    );
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).send("Delivery unavailable.");
+    }
+    const row = result.rows[0];
+    if (row.revoked_at || new Date(row.key_expires_at).getTime() <= Date.now()
+      || (row.hwid_enabled && row.hwid_hash !== row.device_hash)) {
+      await client.query("ROLLBACK");
+      return res.status(403).send("License unavailable.");
+    }
+    await client.query("UPDATE loader_app_deliveries SET consumed_at = NOW() WHERE token_hash = $1", [sha256(token)]);
+    await client.query("COMMIT");
+    res.set({
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    });
+    return res.send(row.source);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Named script payload delivery failed:", error.message);
+    return res.status(500).send("Delivery failed.");
+  } finally {
+    client.release();
+  }
 });
 
 // Admin-only script publishing. Each publish creates an immutable release.
