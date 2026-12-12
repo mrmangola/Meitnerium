@@ -243,7 +243,7 @@ app.get("/health", async (_req, res) => {
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
 app.get("/api/public/config", (_req, res) => {
-  res.json({ scriptName: "Roblox Luau Script", defaultHours: DEFAULT_HOURS, workinkConfigured: Boolean(WORKINK_URL) });
+  res.json({ scriptName: "Roblox Luau Script", defaultHours: DEFAULT_HOURS, workinkConfigured: Boolean(WORKINK_URL), lootlabsConfigured: Boolean(LOOTLABS_URL && LOOTLABS_POSTBACK_SECRET) });
 });
 app.get("/api/public/workink-link", (_req, res) => res.json({ url: WORKINK_URL }));
 
