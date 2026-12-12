@@ -593,6 +593,12 @@ app.get("/health", async (_req, res) => {
 });
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
+app.get("/admin/manager", (req, res) => {
+  if (!req.session || req.session.admin !== true) return res.redirect("/admin");
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(__dirname, "public", "manager.html"));
+});
+
 app.get("/api/public/config", (_req, res) => {
   res.json({ scriptName: "Roblox Luau Script", defaultHours: DEFAULT_HOURS, workinkConfigured: Boolean(WORKINK_URL), lootlabsConfigured: Boolean(LOOTLABS_URL && LOOTLABS_POSTBACK_SECRET) });
 });
