@@ -570,7 +570,7 @@ app.get("/lootlabs/return", publicLimiter, (_req, res) => {
 <body>
   <main class="center-wrap">
     <section class="panel result-panel">
-      <div class="brand-mark">M</div>
+      <img class="brand-mark-img" src="/meitnerium-mark.svg" alt="Meitnerium logo">
       <span class="eyebrow">LOOTLABS VERIFICATION</span>
       <h1 id="status-title">Checking your completion...</h1>
       <p class="muted" id="status-message">
