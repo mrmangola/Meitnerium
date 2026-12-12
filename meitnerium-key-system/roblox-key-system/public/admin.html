@@ -9,7 +9,7 @@
     <form id="login-form"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button primary full">Sign in <span>→</span></button></form><p class="form-error" id="login-error"></p>
   </section>
   <section id="dashboard-view" hidden>
-    <div class="dash-heading"><div><span class="eyebrow">OVERVIEW / CONTROL CENTER</span><h1>Key <span>management.</span></h1><p class="muted">Manage licenses, durations and device access.</p></div><button class="button ghost" id="logout">Sign out</button></div>
+    <div class="dash-heading"><div><span class="eyebrow">OVERVIEW / CONTROL CENTER</span><h1>Key <span>management.</span></h1><p class="muted">Manage licenses, durations and device access.</p></div><div class="dash-actions"><a class="button ghost" href="/admin/manager">Open Script Manager <span>→</span></a><button class="button ghost" id="logout">Sign out</button></div></div>
     <div class="stats-grid">
       <div class="stat-card"><small>TOTAL KEYS</small><strong id="stat-total">—</strong><span>All generated licenses</span></div>
       <div class="stat-card"><small>ACTIVE</small><strong id="stat-active">—</strong><span>Currently valid</span></div>
@@ -25,19 +25,6 @@
       </section>
       <section class="panel activity-panel"><div class="panel-top"><div><span class="eyebrow">SYSTEM LOG</span><h2>Recent activity</h2></div></div><div id="events-list" class="events-list"><p class="muted">Loading activity…</p></div></section>
     </div>
-    <section class="panel loader-manager">
-      <div class="keys-toolbar">
-        <div><span class="eyebrow">REMOTE LUAU DELIVERY</span><h2>Script manager</h2><p class="muted">Publish the script served by the Meitnerium loader.</p></div>
-        <span class="pill active">ADMIN ONLY</span>
-      </div>
-      <div class="loader-install"><div><small>EXECUTOR LOAD COMMAND</small><code id="loader-command"></code></div><button class="button ghost" id="copy-loader-command" type="button">Copy command</button></div>
-      <label class="loader-version-label">Release version<input id="loader-version" value="1.0.0" maxlength="32" placeholder="1.0.0"></label>
-      <label class="loader-source-label">Luau source<textarea id="loader-source" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your Meitnerium Luau script here..."></textarea></label>
-      <div class="loader-actions"><button class="button primary" id="publish-loader">Publish new version</button><span id="loader-source-meta" class="muted">No release loaded.</span></div>
-      <div class="loader-release-heading"><h3>Release history</h3><button class="button ghost" id="refresh-loader">Refresh</button></div>
-      <div id="loader-releases" class="loader-releases"><p class="muted">Loading releases…</p></div>
-      <p class="table-note">Published payloads are delivered only after key validation. Each download uses an expiring single-use token and a SHA-256 integrity check.</p>
-    </section>
     <section class="panel keys-panel"><div class="keys-toolbar"><div><span class="eyebrow">LICENSE DATABASE</span><h2>All keys</h2></div><div class="search-wrap"><input id="key-search" placeholder="Search key prefix…"><button class="button ghost" id="refresh">Refresh</button></div></div>
       <div class="table-wrap"><table><thead><tr><th>KEY</th><th>STATUS</th><th>CREATED</th><th>EXPIRES</th><th>USES</th><th>DEVICE LOCK</th><th>ACTIONS</th></tr></thead><tbody id="keys-body"><tr><td colspan="7" class="empty-cell">Loading keys…</td></tr></tbody></table></div>
       <p class="table-note">Showing the latest 200 records. Full keys are only displayed once when generated.</p>
