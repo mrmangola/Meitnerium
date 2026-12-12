@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <title>Script Manager — Meitnerium</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="admin-body">
+  <nav class="topbar">
+    <a class="brand" href="/"><img class="brand-mark-img" src="/meitnerium-mark.svg" alt="Meitnerium logo"><span>MEITNERIUM<span class="brand-sub">SCRIPT MANAGER</span></span></a>
+    <a class="nav-admin" href="/admin">Back to admin ↗</a>
+  </nav>
+  <main class="admin-shell manager-shell">
+    <div class="dash-heading manager-heading">
+      <div>
+        <span class="eyebrow">REMOTE LUAU DELIVERY</span>
+        <h1>Script <span>manager.</span></h1>
+        <p class="muted">Publish, review and restore the script delivered by the Meitnerium loader.</p>
+      </div>
+      <div class="dash-actions">
+        <a class="button ghost" href="/admin">Key dashboard</a>
+        <button class="button ghost" id="manager-logout" type="button">Sign out</button>
+      </div>
+    </div>
+
+    <section class="panel manager-command">
+      <div>
+        <span class="eyebrow">EXECUTOR LOAD COMMAND</span>
+        <code id="loader-command"></code>
+      </div>
+      <button class="button ghost" id="copy-loader-command" type="button">Copy command</button>
+    </section>
+
+    <div class="manager-workspace">
+      <section class="panel manager-editor">
+        <div class="manager-section-heading">
+          <div><span class="eyebrow">RELEASE EDITOR</span><h2>Publish a version</h2><p class="muted">Paste your Luau source and publish it as the active loader release.</p></div>
+          <span class="pill active">ADMIN ONLY</span>
+        </div>
+        <label class="manager-field">Release version
+          <input id="loader-version" value="1.0.0" maxlength="32" placeholder="1.0.0" autocomplete="off">
+        </label>
+        <label class="manager-field">Luau source
+          <textarea id="loader-source" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your Meitnerium Luau script here..."></textarea>
+        </label>
+        <div class="manager-publish-row">
+          <button class="button primary" id="publish-loader" type="button">Publish new version</button>
+          <span id="loader-source-meta" class="muted">Loading current release…</span>
+        </div>
+      </section>
+
+      <aside class="panel manager-current">
+        <span class="eyebrow">LIVE RELEASE</span>
+        <h2>Current version</h2>
+        <strong id="current-version" class="manager-current-version">—</strong>
+        <p id="current-summary" class="muted">Checking the active release…</p>
+        <div class="manager-current-divider"></div>
+        <p class="manager-hint">Publishing makes the new version available to users the next time they run the loader. Existing running sessions are not force-restarted.</p>
+        <button class="button ghost full" id="refresh-loader" type="button">Refresh release data</button>
+      </aside>
+    </div>
+
+    <section class="panel manager-history">
+      <div class="manager-section-heading">
+        <div><span class="eyebrow">VERSION CONTROL</span><h2>Release history</h2><p class="muted">Restore any previous release without re-pasting its source.</p></div>
+      </div>
+      <div id="loader-releases" class="manager-releases"><p class="muted">Loading releases…</p></div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script src="/manager.js" defer></script>
+</body>
+</html>
