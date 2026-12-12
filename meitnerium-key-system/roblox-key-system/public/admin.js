@@ -45,6 +45,16 @@ async function loadKeys() {
     <td><div class="actions"><button data-action="extend" data-id="${k.id}">+24h</button><button data-action="hwid" data-enabled="${!k.hwidEnabled}" data-id="${k.id}">${k.hwidEnabled ? "Unlock" : "Lock"}</button><button class="danger" data-action="revoke" data-id="${k.id}">Revoke</button><button class="danger" data-action="delete" data-id="${k.id}">Delete</button></div></td>
   </tr>`).join("") : '<tr><td colspan="7" class="empty-cell">No keys found.</td></tr>';
 }
+$("loader-command").textContent = `loadstring(game:HttpGet("${location.origin}/loader.lua"))()`;
+$("copy-loader-command").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("loader-command").textContent);
+    toast("Loader command copied.");
+  } catch {
+    toast("Clipboard access unavailable. Copy the command manually.");
+  }
+});
+
 async function loadLoaderManager() {
   try {
     const [current, releases] = await Promise.all([
