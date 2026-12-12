@@ -215,7 +215,7 @@ local function pureSha256(msg)
       bit32.band(value, 255)
     )
   end
-  msg = msg .. "\\128" .. string.rep("\\0", (55 - len) % 64) .. wordBytes(highBits) .. wordBytes(lowBits)
+  msg = msg .. "\128" .. string.rep("\0", (55 - len) % 64) .. wordBytes(highBits) .. wordBytes(lowBits)
   local h0, h1, h2, h3 = 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
   local h4, h5, h6, h7 = 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
   local w = table.create(64, 0)
