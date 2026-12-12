@@ -33,7 +33,7 @@ if (LOOTLABS_POSTBACK_SECRET && LOOTLABS_POSTBACK_SECRET.length < 32) {
 if (LOOTLABS_URL) {
   try {
     const url = new URL(LOOTLABS_URL);
-    if (url.protocol !== "https:" || !["loot-link.com", "www.loot-link.com"].includes(url.hostname)) {
+    if (url.protocol !== "https:" || !["loot-link.com", "www.loot-link.com", "lootdest.org", "www.lootdest.org"].includes(url.hostname)) {
       throw new Error("Unexpected LootLabs URL host.");
     }
   } catch {
