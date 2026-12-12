@@ -173,3 +173,32 @@ th{color:#858585;border-bottom:1px solid #303030}
 .manager-release-actions .button{margin:0;padding:8px 12px;font-size:10px}
 @media(max-width:900px){.manager-workspace{grid-template-columns:1fr}.manager-current{order:-1}.manager-current .button{width:auto}}
 @media(max-width:600px){.dash-heading.manager-heading{gap:18px;flex-direction:column}.dash-actions{width:100%}.manager-command{align-items:stretch;flex-direction:column}.manager-command .button{width:100%}.manager-editor,.manager-current,.manager-history{padding:18px}.manager-field textarea{min-height:300px}.manager-release{align-items:flex-start}.dash-actions .button{flex:1}}
+
+
+/* Multi-script library */
+.manager-directory{padding:22px;margin-bottom:16px}
+.manager-directory-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.manager-directory-top h2,.manager-create h3{font:600 19px "Space Grotesk";margin:7px 0}
+.manager-directory-top .muted,.manager-create .muted{margin:5px 0 0}
+.manager-select-wrap{display:grid;gap:7px;min-width:min(100%,340px);color:#aaa;font-size:10px}
+.manager-select-wrap select,.manager-create-fields input{
+  min-width:0;width:100%;padding:12px 13px;background:#090909;color:#ededed;
+  border:1px solid #303030;border-radius:8px;outline:none;font:12px "DM Sans",sans-serif
+}
+.manager-select-wrap select:focus,.manager-create-fields input:focus{border-color:#888}
+.manager-script-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px;margin:18px 0}
+.manager-script-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;
+  padding:13px;background:#0b0b0b;border:1px solid #292929;border-radius:10px;color:#eee;cursor:pointer}
+.manager-script-card.selected{border-color:#888;background:#171717}
+.manager-script-card-name{font:600 13px "Space Grotesk"}
+.manager-script-card code{color:#aaa;font:10px Consolas,monospace;overflow-wrap:anywhere}
+.manager-script-card small{color:#858585;font-size:9px;letter-spacing:.5px}
+.manager-create{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.8fr);gap:20px;
+  padding-top:18px;border-top:1px solid #252525;align-items:end}
+.manager-create-fields{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.manager-create-fields label{display:grid;gap:7px;color:#aaa;font-size:10px}
+.manager-create-fields .button{margin:0;white-space:nowrap}
+.manager-create .muted code{color:#ccc}
+.manager-url-label{display:block;margin-top:6px;color:#8c8c8c;font:10px Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:800px){.manager-directory-top{flex-direction:column}.manager-select-wrap{width:100%}.manager-create{grid-template-columns:1fr}.manager-create-fields{grid-template-columns:1fr 1fr}.manager-create-fields .button{grid-column:1/-1}}
+@media(max-width:520px){.manager-create-fields{grid-template-columns:1fr}.manager-create-fields .button{grid-column:auto}.manager-script-cards{grid-template-columns:1fr}}
