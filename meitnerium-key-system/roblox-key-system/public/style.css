@@ -101,3 +101,32 @@ th{color:#858585;border-bottom:1px solid #303030}
 /* Full official provider wordmarks: keep their natural aspect ratio. */
 .provider-panel .provider-choice{min-height:68px;padding:12px 18px;display:flex;align-items:center;justify-content:center;gap:0}
 .provider-panel .provider-logo{display:block;width:164px;height:auto;max-height:40px;max-width:100%;object-fit:contain;object-position:center;flex:none;border:0;border-radius:0}
+
+/* Remote loader script manager */
+.loader-manager{padding:24px;margin-bottom:18px}
+.loader-manager h2{margin:7px 0}
+.loader-version-label,.loader-source-label{display:block;color:#bdbdbd;font-size:11px;margin:16px 0}
+.loader-version-label input,.loader-source-label textarea{
+  display:block;width:100%;margin-top:8px;padding:12px 14px;
+  background:#090909;color:#ededed;border:1px solid #303030;border-radius:9px;
+  outline:none;font:12px "DM Sans",sans-serif
+}
+.loader-source-label textarea{
+  min-height:320px;resize:vertical;font:12px/1.6 Consolas,Monaco,monospace;
+  tab-size:2;white-space:pre;overflow:auto
+}
+.loader-version-label input:focus,.loader-source-label textarea:focus{border-color:#888}
+.loader-actions,.loader-release-heading,.loader-release,.loader-release-actions{display:flex;align-items:center}
+.loader-actions{gap:14px;flex-wrap:wrap}
+.loader-actions .button{margin-top:0}
+.loader-release-heading{justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #252525}
+.loader-release-heading h3{font:600 14px "Space Grotesk";margin:0}
+.loader-release-heading .button{margin-top:0}
+.loader-releases{margin-top:10px}
+.loader-release{justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #222}
+.loader-release strong,.loader-release small{display:block}
+.loader-release strong{font-size:12px;color:#ededed}
+.loader-release small{font-size:10px;color:#858585;margin-top:4px}
+.loader-release-actions{gap:8px}
+.loader-release-actions .button{margin-top:0;padding:8px 12px;font-size:10px}
+@media(max-width:600px){.loader-manager{padding:18px}.loader-release{align-items:flex-start}.loader-source-label textarea{min-height:240px}}
