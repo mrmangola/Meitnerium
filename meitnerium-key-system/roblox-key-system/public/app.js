@@ -36,8 +36,8 @@ async function openChooser() {
   }
   workinkChoice.disabled = !config.workinkConfigured || !workinkUrl;
   lootlabsChoice.disabled = !config.lootlabsConfigured;
-  workinkChoice.querySelector(".label").textContent = workinkChoice.disabled ? "Work.ink unavailable" : "Continue with Work.ink";
-  lootlabsChoice.querySelector(".label").textContent = lootlabsChoice.disabled ? "LootLabs unavailable" : "Continue with LootLabs";
+  workinkChoice.setAttribute("aria-label", workinkChoice.disabled ? "Work.ink unavailable" : "Continue with Work.ink");
+  lootlabsChoice.setAttribute("aria-label", lootlabsChoice.disabled ? "LootLabs unavailable" : "Continue with LootLabs");
   providerModal.hidden = false;
 }
 
