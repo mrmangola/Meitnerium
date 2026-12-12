@@ -36,8 +36,8 @@ async function openChooser() {
   }
   workinkChoice.disabled = !config.workinkConfigured || !workinkUrl;
   lootlabsChoice.disabled = !config.lootlabsConfigured;
-  workinkChoice.textContent = workinkChoice.disabled ? "Work.ink unavailable" : "Continue with Work.ink";
-  lootlabsChoice.textContent = lootlabsChoice.disabled ? "LootLabs unavailable" : "Continue with LootLabs";
+  workinkChoice.querySelector(".label").textContent = workinkChoice.disabled ? "Work.ink unavailable" : "Continue with Work.ink";
+  lootlabsChoice.querySelector(".label").textContent = lootlabsChoice.disabled ? "LootLabs unavailable" : "Continue with LootLabs";
   providerModal.hidden = false;
 }
 
