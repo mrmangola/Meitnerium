@@ -83,3 +83,10 @@ th{color:#858585;border-bottom:1px solid #303030}
 .result-panel{background:#111;border:1px solid #262626}
 .key-output{background:#171717;border:1px dashed #555;color:#eee}
 .text-link{color:#d0d0d0}
+
+.modal-backdrop{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:100;padding:20px}
+.provider-panel{width:min(100%,420px);padding:30px;text-align:center}
+.provider-panel h2{font:600 22px "Space Grotesk";margin:8px 0}
+.provider-panel .muted{margin:10px 0 6px}
+.provider-panel .button{margin-top:12px}
+.provider-panel .button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}.button.secondary{background:#ffffff10;border:1px solid var(--line);color:#dce2f1}
