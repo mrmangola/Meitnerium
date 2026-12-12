@@ -145,7 +145,14 @@ local requestFn
 pcall(function() if type(request) == "function" then requestFn = request end end)
 pcall(function() if not requestFn and type(http_request) == "function" then requestFn = http_request end end)
 pcall(function() if not requestFn and syn and type(syn.request) == "function" then requestFn = syn.request end end)
-if not requestFn then warn("[Meitnerium] This executor does not expose request().") return end
+pcall(function() if not requestFn and http and type(http.request) == "function" then requestFn = http.request end end)
+pcall(function()
+  if not requestFn and type(getgenv) == "function" then
+    local env = getgenv()
+    if env and type(env.request) == "function" then requestFn = env.request end
+  end
+end)
+if not requestFn then warn("[Meitnerium] No supported HTTP request function was found (request/http_request/syn.request/http.request).") return end
 if type(loadstring) ~= "function" then warn("[Meitnerium] loadstring is unavailable in this environment.") return end
 
 local function deviceId()
@@ -170,9 +177,10 @@ local function send(method, route, body, token)
     Headers = headers,
     Body = body ~= nil and HttpService:JSONEncode(body) or nil
   })
-  if not ok or type(response) ~= "table" then return 0, "" end
+  if not ok then return 0, "REQUEST_ERROR: " .. tostring(response) end
+  if type(response) ~= "table" then return 0, "REQUEST_ERROR: executor returned a non-table response" end
   local status = tonumber(response.StatusCode or response.Status or response.status_code or response.statusCode) or 0
-  local content = response.Body or response.body or ""
+  local content = response.Body or response.body or response.Response or ""
   return status, tostring(content)
 end
 
@@ -196,13 +204,26 @@ local function pureSha256(msg)
   local band, bxor, bnot = bit32.band, bit32.bxor, bit32.bnot
   local ror, rsh = bit32.rrotate, bit32.rshift
   local len = #msg
-  msg = msg .. "\128" .. string.rep("\0", (55 - len) % 64) .. string.pack(">I8", len * 8)
+  local bitLength = len * 8
+  local highBits = math.floor(bitLength / 4294967296)
+  local lowBits = bitLength % 4294967296
+  local function wordBytes(value)
+    return string.char(
+      bit32.band(bit32.rshift(value, 24), 255),
+      bit32.band(bit32.rshift(value, 16), 255),
+      bit32.band(bit32.rshift(value, 8), 255),
+      bit32.band(value, 255)
+    )
+  end
+  msg = msg .. "\\128" .. string.rep("\\0", (55 - len) % 64) .. wordBytes(highBits) .. wordBytes(lowBits)
   local h0, h1, h2, h3 = 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
   local h4, h5, h6, h7 = 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
   local w = table.create(64, 0)
   for pos = 1, #msg, 64 do
     for i = 1, 16 do
-      w[i] = string.unpack(">I4", msg, pos + (i - 1) * 4)
+      local offset = pos + (i - 1) * 4
+      local a, b, c, d = msg:byte(offset, offset + 3)
+      w[i] = ((a * 256 + b) * 256 + c) * 256 + d
     end
     for i = 17, 64 do
       local a, b = w[i - 15], w[i - 2]
@@ -241,7 +262,7 @@ local function sha256(value)
   end
   return pureSha256(value)
 end
-assert(pureSha256("abc") == SHA_VECTOR, "SHA-256 self-test failed")
+-- SHA self-test is performed after the UI is created so failures are visible.
 
 
 local old
@@ -348,6 +369,15 @@ status.TextSize = 11
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.Parent = panel
 
+local hashSelfTestOk, hashSelfTest = pcall(sha256, "abc")
+if not hashSelfTestOk or hashSelfTest ~= SHA_VECTOR then
+  status.Text = "Executor SHA-256 check failed: " .. tostring(hashSelfTest):sub(1, 70)
+  status.TextColor3 = Color3.fromRGB(230, 125, 125)
+  button.Text = "UNSUPPORTED EXECUTOR"
+  warn("[Meitnerium] SHA-256 self-test failed: " .. tostring(hashSelfTest))
+  return
+end
+
 local busy = false
 button.MouseButton1Click:Connect(function()
   if busy then return end
@@ -361,7 +391,7 @@ button.MouseButton1Click:Connect(function()
       local code, raw = send("POST", "/api/loader/session", { key = key, device_id = DEVICE })
       local session = decode(raw)
       if code ~= 200 or not session or session.success ~= true or type(session.token) ~= "string" then
-        error(session and session.error or "KEY_INVALID")
+        error("SESSION_HTTP_" .. tostring(code) .. ": " .. tostring(session and session.error or raw):sub(1, 180))
       end
       local token = session.token
       local function renew()
@@ -373,7 +403,7 @@ button.MouseButton1Click:Connect(function()
       local dcode, draw = send("POST", "/api/loader/delivery", { device_id = DEVICE }, token)
       local deliveryResponse = decode(draw)
       if dcode ~= 200 or not deliveryResponse or deliveryResponse.success ~= true then
-        error(deliveryResponse and deliveryResponse.error or "DELIVERY_FAILED")
+        error("DELIVERY_HTTP_" .. tostring(dcode) .. ": " .. tostring(deliveryResponse and deliveryResponse.error or draw):sub(1, 180))
       end
       local d = deliveryResponse.delivery
       if type(d) ~= "table" or type(d.url) ~= "string" or type(d.sha256) ~= "string" or #d.sha256 ~= 64
@@ -382,13 +412,14 @@ button.MouseButton1Click:Connect(function()
       end
       status.Text = "Downloading version " .. d.version .. "..."
       local payloadCode, payload = send("GET", d.url, nil, nil)
-      if payloadCode ~= 200 or #payload ~= d.size then error("PAYLOAD_SIZE_MISMATCH") end
+      if payloadCode ~= 200 then error("PAYLOAD_HTTP_" .. tostring(payloadCode) .. ": " .. tostring(payload):sub(1, 180)) end
+      if #payload ~= d.size then error("PAYLOAD_SIZE_MISMATCH: expected " .. tostring(d.size) .. " bytes, received " .. tostring(#payload)) end
       local hashOk, digest = pcall(sha256, payload)
       if not hashOk or type(digest) ~= "string" or digest:lower() ~= d.sha256:lower() then
         error("PAYLOAD_INTEGRITY_FAILED")
       end
       local compiled, chunk = pcall(loadstring, payload, "=Meitnerium")
-      if not compiled or type(chunk) ~= "function" then error("COMPILE_FAILED") end
+      if not compiled or type(chunk) ~= "function" then error("COMPILE_FAILED: " .. tostring(chunk):sub(1, 180)) end
       status.Text = "Verified. Starting Meitnerium..."
       button.Text = "LOADED"
       task.spawn(function()
@@ -399,9 +430,18 @@ button.MouseButton1Click:Connect(function()
           end
         end
       end)
-      gui:Destroy()
-      local runOk, runErr = pcall(chunk)
-      if not runOk then warn("[Meitnerium] Script runtime error: " .. tostring(runErr)) end
+      status.Text = "Starting script..."
+      task.spawn(function()
+        local runOk, runErr = pcall(chunk)
+        if runOk then
+          if gui and gui.Parent then gui:Destroy() end
+        else
+          status.Text = "SCRIPT ERROR: " .. tostring(runErr):sub(1, 120)
+          status.TextColor3 = Color3.fromRGB(230, 125, 125)
+          button.Text = "SCRIPT ERROR"
+          warn("[Meitnerium] Script runtime error: " .. tostring(runErr))
+        end
+      end)
     end)
     if not ok then
       status.Text = "Load failed: " .. tostring(err)
