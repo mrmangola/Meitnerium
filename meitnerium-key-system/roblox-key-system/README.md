@@ -32,7 +32,7 @@ The backend validates the returned token using Work.ink's documented endpoint:
 A key is issued only when Work.ink returns `valid: true`. A token can only be redeemed once in this app.
 
 
-## 2. Deploy on free tiers## 3. Deploy on free tiers
+## 2. Deploy on free tiers
 
 This project uses a free web-service + free PostgreSQL pattern:
 
