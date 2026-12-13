@@ -42,6 +42,12 @@ function setLoadCommand() {
   $("script-url-label").textContent = url || "";
 }
 
+function usageStatus(activeSessions) {
+  return Number(activeSessions) > 0
+    ? '<span class="usage-state in-use"><i class="usage-state-dot"></i>IN USE</span>'
+    : '<span class="usage-state unused"><i class="usage-state-dot"></i>UNUSED</span>';
+}
+
 function renderScripts() {
   const selector = $("script-select");
   selector.innerHTML = scripts.map(script =>
@@ -57,6 +63,7 @@ function renderScripts() {
     <button class="manager-script-card ${script.slug === selectedSlug ? "selected" : ""}" type="button" data-script-slug="${escapeHtml(script.slug)}">
       <span class="manager-script-card-name">${escapeHtml(script.name)}</span>
       <code>/${escapeHtml(script.slug)}/loader.lua</code>
+      ${usageStatus(script.active_sessions)}
       <small>${script.current_version ? `LIVE · v${escapeHtml(script.current_version)}` : "NOT PUBLISHED"}</small>
     </button>`).join("") : '<p class="muted">No scripts found. Add your first script below.</p>';
   setLoadCommand();
@@ -118,6 +125,73 @@ async function loadManager() {
     $("loader-source-meta").textContent = error.message;
   }
 }
+
+
+function formatStatDate(value) {
+  if (!value) return "Never";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Never" : date.toLocaleString();
+}
+
+async function loadStatistics() {
+  try {
+    const data = await api("/api/admin/scripts/stats");
+    const summary = data.summary || {};
+    $("stats-total-scripts").textContent = summary.total_scripts ?? 0;
+    $("stats-in-use").textContent = summary.in_use ?? 0;
+    $("stats-unused").textContent = summary.unused ?? 0;
+    $("stats-active-sessions").textContent = summary.active_sessions ?? 0;
+    $("stats-total-runs").textContent = summary.total_runs ?? 0;
+
+    const rows = Array.isArray(data.scripts) ? data.scripts : [];
+    $("stats-script-list").innerHTML = rows.length ? rows.map(script => {
+      const active = Number(script.active_sessions) || 0;
+      return `
+        <div class="stats-script-row">
+          <div class="stats-script-name">
+            <strong>${escapeHtml(script.name)}</strong>
+            <code>/${escapeHtml(script.slug)}/loader.lua</code>
+            ${usageStatus(active)}
+          </div>
+          <div class="stats-script-value"><small>ACTIVE NOW</small><strong>${active}</strong></div>
+          <div class="stats-script-value"><small>TOTAL RUNS</small><strong>${Number(script.total_runs) || 0}</strong></div>
+          <div class="stats-script-value"><small>VERSION</small><strong>${script.current_version ? `v${escapeHtml(script.current_version)}` : "—"}</strong></div>
+          <div class="stats-script-value stats-last-used"><small>LAST USED</small><strong>${escapeHtml(formatStatDate(script.last_used_at))}</strong></div>
+        </div>`;
+    }).join("") : '<p class="muted">No scripts have been created yet.</p>';
+    $("stats-updated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+
+    scripts = scripts.map(script => {
+      const current = rows.find(row => row.slug === script.slug);
+      return current ? { ...script, active_sessions: current.active_sessions, total_runs: current.total_runs, last_used_at: current.last_used_at } : script;
+    });
+    renderScripts();
+  } catch (error) {
+    $("stats-script-list").innerHTML = `<p class="form-error">${escapeHtml(error.message)}</p>`;
+  }
+}
+
+function showManagerTab(tab) {
+  const isStats = tab === "stats";
+  $("manager-tab-scripts").hidden = isStats;
+  $("manager-tab-stats").hidden = !isStats;
+  document.querySelectorAll("[data-manager-tab]").forEach(button => {
+    const active = button.dataset.managerTab === tab;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  if (isStats) loadStatistics();
+}
+
+document.querySelectorAll("[data-manager-tab]").forEach(button => {
+  button.setAttribute("role", "tab");
+  button.setAttribute("aria-selected", button.classList.contains("active") ? "true" : "false");
+  button.addEventListener("click", () => showManagerTab(button.dataset.managerTab));
+});
+$("refresh-stats").addEventListener("click", loadStatistics);
+setInterval(() => {
+  if (!$("manager-tab-stats").hidden) loadStatistics();
+}, 30000);
 
 $("script-select").addEventListener("change", async event => {
   selectedSlug = event.target.value;
