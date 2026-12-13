@@ -25,6 +25,12 @@
       </div>
     </div>
 
+    <nav class="manager-tabs" aria-label="Manager sections">
+      <button class="manager-tab active" type="button" data-manager-tab="scripts">Script Manager</button>
+      <button class="manager-tab" type="button" data-manager-tab="stats">Statistics</button>
+    </nav>
+
+    <div id="manager-tab-scripts">
     <section class="panel manager-directory">
       <div class="manager-directory-top">
         <div>
@@ -94,6 +100,29 @@
         <div><span class="eyebrow">VERSION CONTROL</span><h2>Release history</h2><p class="muted">Restore a previous version of the selected script.</p></div>
       </div>
       <div id="loader-releases" class="manager-releases"><p class="muted">Loading releases…</p></div>
+    </section>
+    </div>
+
+    <section id="manager-tab-stats" class="manager-stats-tab" hidden>
+      <div class="manager-stats-heading">
+        <div><span class="eyebrow">LIVE USAGE</span><h2>Script statistics</h2><p class="muted">Live loader activity and usage history across your scripts.</p></div>
+        <button class="button ghost" id="refresh-stats" type="button">Refresh statistics</button>
+      </div>
+      <div class="manager-stat-grid">
+        <article class="manager-stat-card"><small>TOTAL SCRIPTS</small><strong id="stats-total-scripts">—</strong></article>
+        <article class="manager-stat-card"><small>IN USE</small><strong id="stats-in-use">—</strong></article>
+        <article class="manager-stat-card"><small>UNUSED</small><strong id="stats-unused">—</strong></article>
+        <article class="manager-stat-card"><small>ACTIVE SESSIONS</small><strong id="stats-active-sessions">—</strong></article>
+        <article class="manager-stat-card"><small>TOTAL RUNS</small><strong id="stats-total-runs">—</strong></article>
+      </div>
+      <section class="panel manager-stats-list">
+        <div class="manager-section-heading">
+          <div><span class="eyebrow">PER-SCRIPT BREAKDOWN</span><h2>Usage by script</h2></div>
+          <span id="stats-updated" class="muted">Not updated yet</span>
+        </div>
+        <div id="stats-script-list" class="stats-script-list"><p class="muted">Loading statistics…</p></div>
+      </section>
+      <p class="manager-stat-footnote">IN USE means at least one loader has sent a heartbeat in the last 120 seconds. UNUSED means no recent heartbeat was detected.</p>
     </section>
   </main>
   <div class="toast" id="toast"></div>
