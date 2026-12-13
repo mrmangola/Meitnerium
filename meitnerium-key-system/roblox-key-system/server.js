@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const crypto = require("crypto");
 const path = require("path");
+const net = require("net");
 const express = require("express");
 const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
@@ -24,6 +25,12 @@ if (process.env.SESSION_SECRET.length < 32) {
 
 const LOOTLABS_URL = process.env.LOOTLABS_URL || "";
 const LOOTLABS_POSTBACK_SECRET = process.env.LOOTLABS_POSTBACK_SECRET || "";
+const LOOTLABS_API_TOKEN = process.env.LOOTLABS_API_TOKEN || "";
+
+if (LOOTLABS_API_TOKEN && !/^[a-f0-9]{64}$/i.test(LOOTLABS_API_TOKEN)) {
+  console.error("LOOTLABS_API_TOKEN must be the 64-character hexadecimal API token from LootLabs.");
+  process.exit(1);
+}
 
 if (LOOTLABS_POSTBACK_SECRET && LOOTLABS_POSTBACK_SECRET.length < 32) {
   console.error("LOOTLABS_POSTBACK_SECRET must be at least 32 characters.");
@@ -54,6 +61,53 @@ const WORKINK_URL = process.env.WORKINK_URL;
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 12);
+
+let lootLabsEncryptedReturnData = null;
+let lootLabsEncryptionPromise = null;
+
+async function getLootLabsEncryptedReturnData() {
+  if (!LOOTLABS_API_TOKEN) return null;
+  if (lootLabsEncryptedReturnData) return lootLabsEncryptedReturnData;
+  if (lootLabsEncryptionPromise) return lootLabsEncryptionPromise;
+
+  lootLabsEncryptionPromise = (async () => {
+    const destinationUrl = `${APP_URL}/lootlabs/return`;
+    const response = await fetch("https://creators.lootlabs.gg/api/public/url_encryptor", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${LOOTLABS_API_TOKEN}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        destination_url: destinationUrl,
+        api_token: LOOTLABS_API_TOKEN
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!response.ok) {
+      throw new Error(`LootLabs redirect encryption failed (HTTP ${response.status}).`);
+    }
+
+    const result = await response.json();
+    const encrypted = typeof result.message === "string" ? result.message.trim() : "";
+    if (!["created", "fetched"].includes(String(result.type || "").toLowerCase())
+      || !encrypted
+      || !/^[A-Za-z0-9%+/_=-]+$/.test(encrypted)) {
+      throw new Error("LootLabs returned an invalid encrypted destination.");
+    }
+
+    lootLabsEncryptedReturnData = encrypted;
+    return encrypted;
+  })();
+
+  try {
+    return await lootLabsEncryptionPromise;
+  } finally {
+    lootLabsEncryptionPromise = null;
+  }
+}
 
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
@@ -690,6 +744,7 @@ async function initDb() {
       expires_at TIMESTAMPTZ NOT NULL,
       click_id TEXT UNIQUE,
       ip INET,
+      request_ip INET,
       unique_id TEXT UNIQUE,
       license_key_id BIGINT UNIQUE
         REFERENCES license_keys(id) ON DELETE SET NULL,
@@ -697,6 +752,9 @@ async function initDb() {
       key_expires_at TIMESTAMPTZ,
       delivered_at TIMESTAMPTZ
     );
+
+    ALTER TABLE lootlabs_claims
+      ADD COLUMN IF NOT EXISTS request_ip INET;
 
     CREATE INDEX IF NOT EXISTS lootlabs_claims_expiry_idx
       ON lootlabs_claims(expires_at);
@@ -762,22 +820,28 @@ app.get("/api/public/lootlabs-start", publicLimiter, async (_req, res) => {
   }
 
   try {
+    const requestIp = String(req.ip || "").trim();
+    if (!net.isIP(requestIp)) {
+      return res.status(503).send("Could not identify the checkout IP. Please try again.");
+    }
+
     const puid = crypto.randomBytes(32).toString("base64url");
     const puidHash = sha256(puid);
+    const encryptedReturnData = await getLootLabsEncryptedReturnData();
 
     await pool.query(
-      `INSERT INTO lootlabs_claims (puid_hash, expires_at)
-       VALUES ($1, NOW() + INTERVAL '4 hours')`,
-      [puidHash]
+      `INSERT INTO lootlabs_claims (puid_hash, expires_at, request_ip)
+       VALUES ($1, NOW() + INTERVAL '4 hours', $2::inet)`,
+      [puidHash, requestIp]
     );
 
     setLootLabsCookie(res, puid);
 
-    // Append puid as a raw query parameter. URL.searchParams would rewrite
-    // "?EIDwzLtU" into "?EIDwzLtU=", which breaks the LootLabs link and
-    // shows a blank page.
+    // LootLabs returns this PUID as click_id in its server-to-server postback.
+    // Preserve the raw bare-query format of the pre-created LootLabs URL.
     const separator = LOOTLABS_URL.includes("?") ? "&" : "?";
-    const destination = LOOTLABS_URL + separator + "puid=" + encodeURIComponent(puid);
+    let destination = LOOTLABS_URL + separator + "puid=" + encodeURIComponent(puid);
+    if (encryptedReturnData) destination += "&data=" + encryptedReturnData;
 
     return res.redirect(302, destination);
   } catch (error) {
@@ -1487,7 +1551,6 @@ app.get("/api/lootlabs/postback", async (req, res) => {
   const clickId = String(req.query.click_id || "").trim();
   const ip = String(req.query.ip || "").trim();
   const uniqueId = String(req.query.unique_id || "").trim();
-  const net = require("net");
 
   if (
     !clickId ||
@@ -1505,11 +1568,11 @@ app.get("/api/lootlabs/postback", async (req, res) => {
     await client.query("BEGIN");
 
     const claim = await client.query(
-      `SELECT *
+      `SELECT *, (request_ip = $2::inet) AS ip_matches
        FROM lootlabs_claims
        WHERE puid_hash = $1
        FOR UPDATE`,
-      [sha256(clickId)]
+      [sha256(clickId), ip]
     );
 
     if (!claim.rowCount) {
@@ -1522,6 +1585,11 @@ app.get("/api/lootlabs/postback", async (req, res) => {
     if (new Date(row.expires_at).getTime() <= Date.now()) {
       await client.query("ROLLBACK");
       return res.status(410).send("Checkout expired.");
+    }
+
+    if (row.ip_matches !== true) {
+      await client.query("ROLLBACK");
+      return res.status(403).send("Completion IP did not match the checkout IP.");
     }
 
     if (row.click_id || row.license_key_id) {
