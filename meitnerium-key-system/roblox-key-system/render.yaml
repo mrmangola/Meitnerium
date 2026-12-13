@@ -21,11 +21,5 @@ services:
         sync: false
       - key: WORKINK_URL
         sync: false
-      - key: LOOTLABS_URL
-        sync: false
-      - key: LOOTLABS_POSTBACK_SECRET
-        sync: false
-      - key: LOOTLABS_API_TOKEN
-        sync: false
       - key: DEFAULT_KEY_HOURS
         value: "24"
