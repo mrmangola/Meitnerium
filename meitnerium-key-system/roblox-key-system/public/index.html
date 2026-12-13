@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#f3f8f3"><title>Meitnerium — Get Key</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css?v=winter-refresh-2">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -36,6 +36,61 @@
       <p class="status-line" id="config-status">Checking configuration…</p>
     </section>
   </main>
+  <section class="site-content" id="how-it-works" aria-label="About Meitnerium access">
+    <div class="site-section-heading">
+      <span class="eyebrow">THE MEITNERIUM FLOW</span>
+      <h2>Simple steps. <span>Clear access.</span></h2>
+      <p>No guessing which route to take. Choose an available checkpoint, let the server verify it, then keep your personal key somewhere safe.</p>
+    </div>
+    <div class="value-grid">
+      <article class="value-card">
+        <div class="value-card-top"><span class="value-card-number">01 / CHOICE</span><span class="value-card-mark">↗</span></div>
+        <h3>Choose your route</h3>
+        <p>Use Work.ink or LootLabs whenever the provider is available. Both options lead to the same key system.</p>
+      </article>
+      <article class="value-card">
+        <div class="value-card-top"><span class="value-card-number">02 / CHECK</span><span class="value-card-mark">✓</span></div>
+        <h3>Verified by the server</h3>
+        <p>Your checkpoint completion is checked by the key service before an access key is issued.</p>
+      </article>
+      <article class="value-card">
+        <div class="value-card-top"><span class="value-card-number">03 / ACCESS</span><span class="value-card-mark">✳</span></div>
+        <h3>Keep your key safe</h3>
+        <p>Copy your key when it appears and keep it private. Your script uses it to validate access.</p>
+      </article>
+    </div>
+
+    <div class="site-lower-grid" id="faq">
+      <div class="site-faq-intro">
+        <span class="eyebrow">GOOD TO KNOW</span>
+        <h2>A few things worth knowing.</h2>
+        <p>Quick answers for the most common questions about getting and using your Meitnerium key.</p>
+      </div>
+      <div class="site-faq-list">
+        <details>
+          <summary>Why are there two checkpoint options?</summary>
+          <p>They are alternative routes. Choose any provider that is currently available; both are connected to the same Meitnerium key service.</p>
+        </details>
+        <details>
+          <summary>Why is a checkpoint button unavailable?</summary>
+          <p>A provider can be temporarily unconfigured or unavailable. The page disables that option rather than sending you to a broken checkpoint.</p>
+        </details>
+        <details>
+          <summary>How long does my key last?</summary>
+          <p>The current default access duration is shown below the Get your key button. The key service applies the configured duration when issuing a key.</p>
+        </details>
+        <details>
+          <summary>Can I share my key?</summary>
+          <p>Keep your key private. Some licenses may have a device lock, which means the key is tied to the device ID used when it is first activated.</p>
+        </details>
+      </div>
+    </div>
+
+    <div class="site-bottom-cta">
+      <div><strong>Ready to get started?</strong><p>Your key setup is one click away.</p></div>
+      <a class="button primary" href="#get-key">Open key setup <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
   <footer><span>© <span id="year"></span> MEITNERIUM</span><span>ROBLOX LUAU · LICENSE SERVICE</span></footer>
   <script src="/app.js" defer></script>
 </body></html>
