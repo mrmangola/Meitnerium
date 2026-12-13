@@ -424,6 +424,7 @@ button.MouseButton1Click:Connect(function()
       status.Text = "Verified. Starting Meitnerium..."
       button.Text = "LOADED"
       local heartbeatCount = 0
+      local scriptActive = true
       local function heartbeat()
         local heartbeatCode, heartbeatRaw = send(
           "POST",
@@ -439,6 +440,7 @@ button.MouseButton1Click:Connect(function()
       end
       task.spawn(function()
         while task.wait(45) do
+          if not scriptActive then break end
           heartbeatCount += 1
           if not heartbeat() then
             warn("[Meitnerium] Usage heartbeat stopped. The script may show as UNUSED.")
@@ -456,6 +458,7 @@ button.MouseButton1Click:Connect(function()
         if runOk then
           if gui and gui.Parent then gui:Destroy() end
         else
+          scriptActive = false
           status.Text = "SCRIPT ERROR: " .. tostring(runErr):sub(1, 120)
           status.TextColor3 = Color3.fromRGB(230, 125, 125)
           button.Text = "SCRIPT ERROR"
