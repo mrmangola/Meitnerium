@@ -1,58 +1,63 @@
-document.getElementById("year").textContent = new Date().getFullYear();
+const yearLabel = document.getElementById("year");
+if (yearLabel) yearLabel.textContent = new Date().getFullYear();
 
 const getKeyButton = document.getElementById("get-key");
 const statusLine = document.getElementById("config-status");
 
-let workinkUrl = "";
+if (!getKeyButton || !statusLine) {
+  console.error("[Meitnerium] Key page controls are missing. Refresh the page after the latest deployment.");
+} else {
+  let workinkUrl = "";
 
-async function loadPublicConfig() {
-  const response = await fetch("/api/public/config", { cache: "no-store" });
-  if (!response.ok) throw new Error(`Configuration request failed (${response.status}).`);
+  async function loadPublicConfig() {
+    const response = await fetch("/api/public/config", { cache: "no-store" });
+    if (!response.ok) throw new Error(`Configuration request failed (${response.status}).`);
 
-  const config = await response.json();
-  if (config.workinkConfigured !== true) {
-    throw new Error("Work.ink is not configured right now. Please try again later.");
+    const config = await response.json();
+    if (config.workinkConfigured !== true) {
+      throw new Error("Work.ink is not configured right now. Please try again later.");
+    }
+
+    const linkResponse = await fetch("/api/public/workink-link", { cache: "no-store" });
+    if (!linkResponse.ok) throw new Error("Could not load the Work.ink checkpoint. Please try again.");
+
+    const link = await linkResponse.json();
+    if (typeof link.url !== "string" || !/^https:\/\//i.test(link.url)) {
+      throw new Error("The Work.ink checkpoint link is invalid. Please contact the site administrator.");
+    }
+
+    workinkUrl = link.url;
+    statusLine.textContent = `Default access duration: ${config.defaultHours || 24} hours`;
+    statusLine.classList.remove("bad");
+    statusLine.classList.add("good");
+    return config;
   }
 
-  const linkResponse = await fetch("/api/public/workink-link", { cache: "no-store" });
-  if (!linkResponse.ok) throw new Error("Could not load the Work.ink checkpoint. Please try again.");
-
-  const link = await linkResponse.json();
-  if (typeof link.url !== "string" || !/^https:\/\//i.test(link.url)) {
-    throw new Error("The Work.ink checkpoint link is invalid. Please contact the site administrator.");
-  }
-
-  workinkUrl = link.url;
-  statusLine.textContent = `Default access duration: ${config.defaultHours || 24} hours`;
-  statusLine.classList.remove("bad");
-  statusLine.classList.add("good");
-  return config;
-}
-
-loadPublicConfig().catch(error => {
-  statusLine.textContent = error.message || "Could not load configuration. Press the button to retry.";
-  statusLine.classList.remove("good");
-  statusLine.classList.add("bad");
-});
-
-getKeyButton.addEventListener("click", async () => {
-  if (getKeyButton.disabled) return;
-
-  const originalText = getKeyButton.textContent;
-  getKeyButton.disabled = true;
-  getKeyButton.textContent = "Opening Work.ink...";
-  statusLine.textContent = "Checking Work.ink configuration...";
-  statusLine.classList.remove("bad", "good");
-
-  try {
-    await loadPublicConfig();
-    window.location.assign(workinkUrl);
-  } catch (error) {
-    statusLine.textContent = error.message || "Could not open Work.ink. Please try again.";
+  loadPublicConfig().catch(error => {
+    statusLine.textContent = error.message || "Could not load configuration. Press the button to retry.";
     statusLine.classList.remove("good");
     statusLine.classList.add("bad");
-  } finally {
-    getKeyButton.disabled = false;
-    getKeyButton.textContent = originalText;
-  }
-});
+  });
+
+  getKeyButton.addEventListener("click", async () => {
+    if (getKeyButton.disabled) return;
+
+    const originalText = getKeyButton.textContent;
+    getKeyButton.disabled = true;
+    getKeyButton.textContent = "Opening Work.ink...";
+    statusLine.textContent = "Checking Work.ink configuration...";
+    statusLine.classList.remove("bad", "good");
+
+    try {
+      await loadPublicConfig();
+      window.location.assign(workinkUrl);
+    } catch (error) {
+      statusLine.textContent = error.message || "Could not open Work.ink. Please try again.";
+      statusLine.classList.remove("good");
+      statusLine.classList.add("bad");
+    } finally {
+      getKeyButton.disabled = false;
+      getKeyButton.textContent = originalText;
+    }
+  });
+}
