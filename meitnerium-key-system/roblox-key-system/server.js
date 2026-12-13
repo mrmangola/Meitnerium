@@ -22,7 +22,7 @@ if (process.env.SESSION_SECRET.length < 32) {
   process.exit(1);
 }
 
-const app = express();const app = express();
+const app = express();
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false }
@@ -35,7 +35,7 @@ const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 12);
 
-app.set("trust proxy", 1);app.set("trust proxy", 1);
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet({
   contentSecurityPolicy: {
@@ -660,7 +660,7 @@ app.get("/api/public/config", (_req, res) => {
 });
 app.get("/api/public/workink-link", (_req, res) => res.json({ url: WORKINK_URL }));
 
-app.get("/loader.lua"app.get("/loader.lua", (req, res) => {
+app.get("/loader.lua", (req, res) => {
   // Ordinary browser navigation asks for HTML; return a generic not-found page.
   // This is a convenience guard, not proof of executor identity.
   if (String(req.headers.accept || "").includes("text/html")) {
@@ -1344,7 +1344,7 @@ app.get("/workink/return", publicLimiter, async (req, res) => {
   }
 });
 
-// Script-side validation endpoint.// Script-side validation endpoint. HWID is optional and is a client-provided device ID,
+// Script-side validation endpoint. HWID is optional and is a client-provided device ID,
 // not a guaranteed physical hardware fingerprint.
 app.post("/api/keys/validate", publicLimiter, async (req, res) => {
   const key = String(req.body?.key || "").trim();
