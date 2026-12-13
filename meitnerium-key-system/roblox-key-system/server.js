@@ -423,9 +423,28 @@ button.MouseButton1Click:Connect(function()
       if not compiled or type(chunk) ~= "function" then error("COMPILE_FAILED: " .. tostring(chunk):sub(1, 180)) end
       status.Text = "Verified. Starting Meitnerium..."
       button.Text = "LOADED"
+      local heartbeatCount = 0
+      local function heartbeat()
+        local heartbeatCode, heartbeatRaw = send(
+          "POST",
+          "/api/loader/" .. SCRIPT_SLUG .. "/heartbeat",
+          { device_id = DEVICE },
+          token
+        )
+        local heartbeatData = decode(heartbeatRaw)
+        return heartbeatCode == 200 and heartbeatData and heartbeatData.success == true
+      end
+      if not heartbeat() then
+        warn("[Meitnerium] Initial usage heartbeat failed; script will still run but may show as UNUSED.")
+      end
       task.spawn(function()
-        while task.wait(420) do
-          if not renew() then
+        while task.wait(45) do
+          heartbeatCount += 1
+          if not heartbeat() then
+            warn("[Meitnerium] Usage heartbeat stopped. The script may show as UNUSED.")
+            break
+          end
+          if heartbeatCount % 9 == 0 and not renew() then
             warn("[Meitnerium] Loader session expired. Run the loader again.")
             break
           end
@@ -649,6 +668,18 @@ async function initDb() {
     );
     CREATE INDEX IF NOT EXISTS loader_app_deliveries_expiry_idx
       ON loader_app_deliveries(expires_at);
+    CREATE TABLE IF NOT EXISTS loader_app_usage (
+      id BIGSERIAL PRIMARY KEY,
+      app_id BIGINT NOT NULL REFERENCES loader_apps(id) ON DELETE CASCADE,
+      session_id BIGINT NOT NULL REFERENCES loader_sessions(id) ON DELETE CASCADE,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(app_id, session_id)
+    );
+    CREATE INDEX IF NOT EXISTS loader_app_usage_app_seen_idx
+      ON loader_app_usage(app_id, last_seen_at DESC);
+    CREATE INDEX IF NOT EXISTS loader_app_usage_session_idx
+      ON loader_app_usage(session_id);
 
     CREATE TABLE IF NOT EXISTS lootlabs_claims (
       puid_hash TEXT PRIMARY KEY,
@@ -796,13 +827,59 @@ app.get("/api/admin/scripts", requireAdmin, async (_req, res) => {
   const result = await pool.query(
     `SELECT a.id, a.name, a.slug, a.created_at,
             r.version AS current_version, r.size_bytes AS current_size,
-            r.sha256 AS current_sha256
+            r.sha256 AS current_sha256,
+            COALESCE(u.active_sessions, 0)::int AS active_sessions,
+            COALESCE(u.total_runs, 0)::int AS total_runs,
+            u.last_used_at
      FROM loader_apps a
      LEFT JOIN loader_app_current_releases c ON c.app_id = a.id
      LEFT JOIN loader_app_releases r ON r.id = c.release_id
+     LEFT JOIN (
+       SELECT app_id,
+              COUNT(*) FILTER (WHERE last_seen_at > NOW() - INTERVAL '120 seconds') AS active_sessions,
+              COUNT(*) AS total_runs,
+              MAX(last_seen_at) AS last_used_at
+       FROM loader_app_usage
+       GROUP BY app_id
+     ) u ON u.app_id = a.id
      ORDER BY a.created_at ASC, a.id ASC`
   );
   res.json(result.rows);
+});
+
+
+app.get("/api/admin/scripts/stats", requireAdmin, async (_req, res) => {
+  const result = await pool.query(
+    `SELECT a.id, a.name, a.slug,
+            COALESCE(u.active_sessions, 0)::int AS active_sessions,
+            COALESCE(u.total_runs, 0)::int AS total_runs,
+            u.last_used_at,
+            r.version AS current_version
+     FROM loader_apps a
+     LEFT JOIN loader_app_current_releases c ON c.app_id = a.id
+     LEFT JOIN loader_app_releases r ON r.id = c.release_id
+     LEFT JOIN (
+       SELECT app_id,
+              COUNT(*) FILTER (WHERE last_seen_at > NOW() - INTERVAL '120 seconds') AS active_sessions,
+              COUNT(*) AS total_runs,
+              MAX(last_seen_at) AS last_used_at
+       FROM loader_app_usage
+       GROUP BY app_id
+     ) u ON u.app_id = a.id
+     ORDER BY active_sessions DESC, total_runs DESC, a.name ASC`
+  );
+  const scripts = result.rows;
+  const summary = scripts.reduce((out, item) => {
+    const active = Number(item.active_sessions) || 0;
+    out.total_scripts += 1;
+    out.active_sessions += active;
+    out.total_runs += Number(item.total_runs) || 0;
+    if (active > 0) out.in_use += 1;
+    else out.unused += 1;
+    return out;
+  }, { total_scripts: 0, in_use: 0, unused: 0, active_sessions: 0, total_runs: 0 });
+  res.set("Cache-Control", "no-store");
+  res.json({ summary, scripts });
 });
 
 app.post("/api/admin/scripts", requireAdmin, async (req, res) => {
@@ -952,6 +1029,32 @@ app.post("/api/loader/:slug/delivery", publicLimiter, async (req, res) => {
       version: release.version
     }
   });
+});
+
+
+app.post("/api/loader/:slug/heartbeat", publicLimiter, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ success: false, error: "SCRIPT_NOT_FOUND" });
+  const deviceId = String(req.body?.device_id || "").trim();
+  const session = await getLoaderSession(req, deviceId);
+  if (!session) return res.status(403).json({ success: false, error: "SESSION_INVALID" });
+
+  const appResult = await pool.query("SELECT id FROM loader_apps WHERE slug = $1 LIMIT 1", [slug]);
+  if (!appResult.rowCount) return res.status(404).json({ success: false, error: "SCRIPT_NOT_FOUND" });
+
+  await pool.query(
+    "UPDATE loader_sessions SET last_seen_at = NOW(), expires_at = NOW() + ($2 * INTERVAL '1 second') WHERE id = $1",
+    [session.session_id, LOADER_SESSION_SECONDS]
+  );
+  await pool.query(
+    `INSERT INTO loader_app_usage(app_id, session_id, started_at, last_seen_at)
+     VALUES($1, $2, NOW(), NOW())
+     ON CONFLICT(app_id, session_id)
+     DO UPDATE SET last_seen_at = EXCLUDED.last_seen_at`,
+    [appResult.rows[0].id, session.session_id]
+  );
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, heartbeat_interval: 45 });
 });
 
 app.get("/api/loader/:slug/payload", publicLimiter, async (req, res) => {
