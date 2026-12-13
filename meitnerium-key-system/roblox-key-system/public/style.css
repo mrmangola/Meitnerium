@@ -938,3 +938,33 @@ body>.topbar{
   body>.topbar{height:68px!important;padding:0 18px!important}
   .provider-brand-name{font-size:16px}
 }
+
+
+/* Provider wordmarks: restore the real local SVG assets, with explicit light sizing. */
+.provider-panel .provider-choice{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:12px 18px!important;
+  min-height:72px!important;
+  background:#fff!important;
+}
+.provider-panel .provider-choice .provider-logo{
+  display:block!important;
+  width:164px!important;
+  height:40px!important;
+  max-width:100%!important;
+  max-height:40px!important;
+  flex:0 1 auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+}
+.provider-panel .provider-choice.button.primary{
+  border:1px solid rgba(23,97,63,.18)!important;
+}
+.provider-panel .provider-choice.button.secondary{
+  border:1px solid rgba(167,45,67,.22)!important;
+}
