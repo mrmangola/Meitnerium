@@ -31,7 +31,24 @@ The backend validates the returned token using Work.ink's documented endpoint:
 
 A key is issued only when Work.ink returns `valid: true`. A token can only be redeemed once in this app.
 
-## 2. Deploy on free tiers
+
+## 2. Configure LootLabs with postback and anti-bypass redirect encryption
+
+1. Set `LOOTLABS_URL` to your existing LootLabs short link.
+2. Enable Postback in the LootLabs dashboard's Advanced tab.
+3. Set the postback URL to:
+
+   `https://YOUR-APP-DOMAIN/api/lootlabs/postback?secret=YOUR_RANDOM_SECRET&click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}`
+
+4. Keep all three placeholders exactly as shown: `{CLICK_ID}`, `{IP}`, and `{UNIQUE_ID}`.
+5. Set `LOOTLABS_POSTBACK_SECRET` to the same random secret used in the postback URL. Use at least 32 characters.
+6. Copy the 64-character API token from LootLabs Advanced settings and save it as `LOOTLABS_API_TOKEN` in your hosting environment. Do not put it in Luau or public JavaScript. The token must belong to the same LootLabs account that created the short link.
+
+The server appends a unique `puid` to each checkout, checks the provider's secret-protected server-to-server postback, rejects reused completion IDs, and compares LootLabs' completion IP with the IP that started that checkout. When `LOOTLABS_API_TOKEN` is configured, it also requests an encrypted `data` destination from LootLabs' Redirect API and appends it to the short link. If encryption is configured but LootLabs cannot generate the encrypted destination, checkout fails closed instead of silently using an unencrypted redirect.
+
+IP matching is intentionally strict. A visitor whose public IP changes while completing the task may need to restart checkout. It is an anti-fraud signal, not a guarantee that every bypass method will be blocked; keep checking LootLabs' monetizable-session and revenue reports.
+
+## 3. Deploy on free tiers
 
 This project uses a free web-service + free PostgreSQL pattern:
 
@@ -47,12 +64,15 @@ This project uses a free web-service + free PostgreSQL pattern:
    - `ADMIN_PASSWORD` — a unique strong password
    - `APP_URL` — your Render URL
    - `WORKINK_URL` — your Work.ink short link
+   - `LOOTLABS_URL` — your LootLabs short link (when enabled)
+   - `LOOTLABS_POSTBACK_SECRET` — the same 32+ character secret used in the LootLabs postback URL
+   - `LOOTLABS_API_TOKEN` — your 64-character LootLabs API token (recommended for encrypted redirects)
    - `DEFAULT_KEY_HOURS` — `24`
    - `NODE_ENV` — `production`
 
 Free-tier availability, limits, sleep behavior, and provider terms can change. A free Render instance may sleep when idle. Neon free database quotas also apply. Do not assume free tiers provide production-grade uptime.
 
-## 3. Local development
+## 4. Local development
 
 Requires Node.js 20+ and PostgreSQL.
 
@@ -65,7 +85,7 @@ npm start
 
 Open `http://localhost:3000` and `http://localhost:3000/admin`.
 
-## 4. Script integration
+## 5. Script integration
 
 The validation API is:
 
@@ -129,7 +149,7 @@ end
 
 **Important Roblox limitation:** `deviceId` is a caller-supplied identifier, not a true hardware fingerprint. A client-controlled script can be modified, so client-side checks can be bypassed by a determined user. For stronger enforcement, validate from a trusted server you control (for example, a Roblox experience server using `HttpService` with HTTP requests enabled) and never embed admin credentials or Work.ink secrets in Luau.
 
-## 5. Admin
+## 6. Admin
 
 Visit `/admin` and sign in using `ADMIN_USERNAME` and `ADMIN_PASSWORD`.
 
