@@ -202,3 +202,33 @@ th{color:#858585;border-bottom:1px solid #303030}
 .manager-url-label{display:block;margin-top:6px;color:#8c8c8c;font:10px Consolas,monospace;overflow-wrap:anywhere}
 @media(max-width:800px){.manager-directory-top{flex-direction:column}.manager-select-wrap{width:100%}.manager-create{grid-template-columns:1fr}.manager-create-fields{grid-template-columns:1fr 1fr}.manager-create-fields .button{grid-column:1/-1}}
 @media(max-width:520px){.manager-create-fields{grid-template-columns:1fr}.manager-create-fields .button{grid-column:auto}.manager-script-cards{grid-template-columns:1fr}}
+
+
+/* Script Manager / Statistics tabs and live usage */
+.manager-tabs{display:flex;gap:7px;padding:5px;background:#101010;border:1px solid #262626;border-radius:11px;width:max-content;margin:-6px 0 18px}
+.manager-tab{padding:10px 17px;border:1px solid transparent;border-radius:8px;background:transparent;color:#969696;font:600 11px "DM Sans";cursor:pointer}
+.manager-tab.active{background:#202020;border-color:#343434;color:#f0f0f0}
+.manager-stats-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 18px}
+.manager-stats-heading h2{font:600 22px "Space Grotesk";margin:7px 0}
+.manager-stats-heading .muted{margin:0}
+.manager-stats-heading .button{margin:0}
+.manager-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.manager-stat-card{padding:19px;border:1px solid #292929;border-radius:12px;background:#111;min-width:0}
+.manager-stat-card small{display:block;color:#8b8b8b;font-size:9px;letter-spacing:1px}
+.manager-stat-card strong{display:block;color:#eee;font:600 30px "Space Grotesk";margin-top:12px}
+.manager-stats-list{padding:22px}
+.manager-stats-list h2{font:600 18px "Space Grotesk";margin:7px 0}
+.stats-script-list{margin-top:12px}
+.stats-script-row{display:grid;grid-template-columns:minmax(180px,1.2fr) repeat(3,minmax(90px,.6fr)) minmax(120px,.8fr);gap:12px;align-items:center;padding:15px 0;border-top:1px solid #252525}
+.stats-script-name strong,.stats-script-name code{display:block}
+.stats-script-name strong{font-size:12px;color:#eee}
+.stats-script-name code{font:10px Consolas,monospace;color:#858585;margin-top:5px}
+.stats-script-value small{display:block;font-size:8px;color:#777;letter-spacing:.8px}
+.stats-script-value strong{display:block;font:600 14px "Space Grotesk";color:#ddd;margin-top:5px}
+.usage-state{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:20px;font-size:9px;letter-spacing:.6px;white-space:nowrap}
+.usage-state.in-use{background:#163223;color:#9be0b6}
+.usage-state.unused{background:#242424;color:#aaa}
+.usage-state-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.manager-stat-footnote{color:#777;font-size:10px;line-height:1.6;margin:12px 2px}
+@media(max-width:900px){.manager-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats-script-row{grid-template-columns:minmax(140px,1.2fr) repeat(2,minmax(70px,.6fr))}.stats-script-row .stats-last-used{grid-column:2/-1}}
+@media(max-width:600px){.manager-tabs{width:100%}.manager-tab{flex:1}.manager-stats-heading{flex-direction:column}.manager-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-stat-card strong{font-size:25px}.manager-stats-list{padding:16px}.stats-script-row{grid-template-columns:1fr 1fr;gap:10px}.stats-script-name{grid-column:1/-1}.stats-script-row .stats-last-used{grid-column:auto}}
