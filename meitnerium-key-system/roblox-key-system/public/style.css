@@ -95,7 +95,7 @@ th{color:#858585;border-bottom:1px solid #303030}
 .brand-mark-img{filter:drop-shadow(0 0 12px #a78bfa66)}
 
 /* Provider wordmarks and updated Meitnerium mark */
-.provider-logo{width:112px;height:28px;object-fit:contain;border-radius:0;flex:none}.provider-logo-workink,.provider-logo-lootlabs{width:112px}.provider-panel .button{justify-content:center;gap:14px}.brand-mark-img{filter:none}.result-panel .brand-mark-img{width:72px;height:72px;object-fit:contain;margin:0 auto 24px;display:block}
+.provider-logo{width:112px;height:28px;object-fit:contain;border-radius:0;flex:none}.provider-logo-workink{width:112px}.provider-panel .button{justify-content:center;gap:14px}.brand-mark-img{filter:none}.result-panel .brand-mark-img{width:72px;height:72px;object-fit:contain;margin:0 auto 24px;display:block}
 
 
 /* Full official provider wordmarks: keep their natural aspect ratio. */
@@ -796,9 +796,6 @@ body.admin-body>nav.topbar{
   background:#fff!important;
   border:1px solid rgba(23,97,63,.18)!important;
 }
-.provider-panel .provider-choice.button.secondary{
-  border-color:rgba(167,45,67,.2)!important;
-}
 .provider-panel .provider-choice:focus-visible{
   outline:3px solid rgba(23,97,63,.3)!important;
   outline-offset:3px;
@@ -922,16 +919,12 @@ body>.topbar{
   color:var(--winter-ink)!important;
   border:1px solid rgba(23,97,63,.17)!important;
 }
-.provider-panel .provider-choice.button.secondary{
-  border-color:rgba(167,45,67,.23)!important;
-}
 .provider-brand{display:inline-flex;align-items:center;justify-content:center;gap:12px}
 .provider-brand-mark{
   display:grid;place-items:center;width:34px;height:34px;
   border-radius:11px;font:700 15px "Space Grotesk",sans-serif;
 }
 .provider-mark-workink{background:#e1f1e8;color:#14754b}
-.provider-mark-lootlabs{background:#f7e8eb;color:#a72d43}
 .provider-brand-name{font:700 18px "Space Grotesk",sans-serif;letter-spacing:-.3px}
 .provider-choice:disabled .provider-brand{opacity:.52}
 @media(max-width:600px){
@@ -964,7 +957,4 @@ body>.topbar{
 }
 .provider-panel .provider-choice.button.primary{
   border:1px solid rgba(23,97,63,.18)!important;
-}
-.provider-panel .provider-choice.button.secondary{
-  border:1px solid rgba(167,45,67,.22)!important;
 }
