@@ -214,7 +214,7 @@ th{color:#858585;border-bottom:1px solid #303030}
 .manager-stats-heading .button{margin:0}
 .manager-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .manager-stat-card{padding:19px;border:1px solid #292929;border-radius:12px;background:#111;min-width:0}
-.manager-stat-card small{display:block;color:#8b8b8b;font-size:9px;letter-spacing:1px}
+.manager-stat-card small{display:block;color:#5f7465;font-size:9px;letter-spacing:1px}
 .manager-stat-card strong{display:block;color:#eee;font:600 30px "Space Grotesk";margin-top:12px}
 .manager-stats-list{padding:22px}
 .manager-stats-list h2{font:600 18px "Space Grotesk";margin:7px 0}
@@ -229,7 +229,7 @@ th{color:#858585;border-bottom:1px solid #303030}
 .usage-state.in-use{background:#163223;color:#9be0b6}
 .usage-state.unused{background:#242424;color:#aaa}
 .usage-state-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-.manager-stat-footnote{color:#777;font-size:10px;line-height:1.6;margin:12px 2px}
+.manager-stat-footnote{color:#5f7465;font-size:10px;line-height:1.6;margin:12px 2px}
 @media(max-width:900px){.manager-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats-script-row{grid-template-columns:minmax(140px,1.2fr) repeat(2,minmax(70px,.6fr))}.stats-script-row .stats-last-used{grid-column:2/-1}}
 @media(max-width:600px){.manager-tabs{width:100%}.manager-tab{flex:1}.manager-stats-heading{flex-direction:column}.manager-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-stat-card strong{font-size:25px}.manager-stats-list{padding:16px}.stats-script-row{grid-template-columns:1fr 1fr;gap:10px}.stats-script-name{grid-column:1/-1}.stats-script-row .stats-last-used{grid-column:auto}}
 
@@ -245,7 +245,7 @@ th{color:#858585;border-bottom:1px solid #303030}
   --winter-ink:#173c2c;
   --winter-ink-soft:#345444;
   --winter-muted:#52685b;
-  --winter-subtle:#708276;
+  --winter-subtle:#637769;
   --winter-green:#17613f;
   --winter-green-dark:#104b31;
   --winter-green-soft:#e2efe5;
@@ -717,7 +717,7 @@ td code{color:var(--winter-green)!important}
   .brand{font-size:13px;letter-spacing:1px;gap:8px}
   .brand-mark-img{width:36px;height:36px}
   .brand-sub{font-size:8px;letter-spacing:1.8px}
-  .season-pill{padding:7px 9px;font-size:8px;letter-spacing:.7px}
+  .season-pill{padding:7px 9px;font-size:8px;letter-spacing:.7px}.topbar .season-pill{display:none}
   .nav-admin{font-size:10px;padding:9px 10px}
   .hero{padding:52px 18px 56px;min-height:auto;gap:28px}
   .hero h1{font-size:clamp(43px,12vw,58px);letter-spacing:-2.7px;margin:18px 0}
