@@ -72,6 +72,8 @@ The validation API is:
 
 `POST https://YOUR-APP-DOMAIN/api/keys/validate`
 
+**Feature-level access:** The remote loader starts the base script without a global key prompt. Call this validation API only when the user enables or uses Auto Play, and keep unrelated script features available without a key. Because the base loader is public, anyone who has its loader URL can retrieve the published script; this design gates Auto Play, not the script source itself.
+
 JSON body:
 
 ```json
