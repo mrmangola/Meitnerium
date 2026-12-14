@@ -463,6 +463,11 @@ function sha256(value) {
 function makeKey() {
   return "RBX-" + crypto.randomBytes(18).toString("hex").toUpperCase();
 }
+function safeEqual(a, b) {
+  const aa = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
+}
 function validScriptSlug(value) {
   const slug = String(value || "").trim().toLowerCase();
   const reserved = new Set(["admin", "api", "workink", "health", "loader.lua"]);
