@@ -116,8 +116,9 @@ const LOADER_SESSION_SECONDS = 600;
 const LOADER_DELIVERY_SECONDS = 45;
 const LOADER_MAX_BYTES = 16 * 1024 * 1024;
 
-const LOADER_BOOTSTRAP = String.raw`-- Meitnerium remote loader
--- The bootstrap is public; script source delivery requires a valid Meitnerium key.
+const LOADER_BOOTSTRAP = String.raw`
+-- Meitnerium public loader bootstrap.
+-- The base script loads without a key; Auto Play performs its own key validation.
 local API = "__API_ORIGIN__"
 local SCRIPT_SLUG = "__SCRIPT_SLUG__"
 local HttpService = game:GetService("HttpService")
@@ -133,43 +134,25 @@ pcall(function()
     if env and type(env.request) == "function" then requestFn = env.request end
   end
 end)
-if not requestFn then warn("[Meitnerium] No supported HTTP request function was found (request/http_request/syn.request/http.request).") return end
+if not requestFn then warn("[Meitnerium] No supported HTTP request function was found.") return end
 if type(loadstring) ~= "function" then warn("[Meitnerium] loadstring is unavailable in this environment.") return end
 
-local function deviceId()
-  local ok, value = pcall(function()
-    if type(gethwid) == "function" then return gethwid() end
-    return game:GetService("RbxAnalyticsService"):GetClientId()
-  end)
-  if ok and type(value) == "string" and #value >= 8 and #value <= 256 then return value end
-  return nil
-end
-
-local DEVICE = deviceId()
-if not DEVICE then warn("[Meitnerium] Could not identify this device.") return end
-
-local function send(method, route, body, token)
-  local headers = { ["Accept"] = "application/json" }
-  if body ~= nil then headers["Content-Type"] = "application/json" end
-  if token then headers["Authorization"] = "Bearer " .. token end
+local function send(route)
   local ok, response = pcall(requestFn, {
     Url = API .. route,
-    Method = method,
-    Headers = headers,
-    Body = body ~= nil and HttpService:JSONEncode(body) or nil
+    Method = "GET",
+    Headers = { ["Accept"] = "application/json" }
   })
   if not ok then return 0, "REQUEST_ERROR: " .. tostring(response) end
-  if type(response) ~= "table" then return 0, "REQUEST_ERROR: executor returned a non-table response" end
+  if type(response) ~= "table" then return 0, "REQUEST_ERROR: invalid HTTP response" end
   local status = tonumber(response.StatusCode or response.Status or response.status_code or response.statusCode) or 0
-  local content = response.Body or response.body or response.Response or ""
-  return status, tostring(content)
+  return status, tostring(response.Body or response.body or response.Response or "")
 end
 
 local function decode(raw)
   local ok, value = pcall(function() return HttpService:JSONDecode(raw) end)
   return ok and type(value) == "table" and value or nil
 end
-
 
 local SHA_K = {
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -243,218 +226,52 @@ local function sha256(value)
   end
   return pureSha256(value)
 end
--- SHA self-test is performed after the UI is created so failures are visible.
 
-
-local old
-pcall(function()
-  local G = (type(getgenv) == "function" and getgenv()) or _G
-  old = G.__MEITNERIUM_LOADER_GUI
-  if old and old.Destroy then old:Destroy() end
-end)
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "MeitneriumLoader"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-local parented = pcall(function()
-  if type(gethui) == "function" then gui.Parent = gethui() end
-end)
-if not parented or not gui.Parent then
-  pcall(function() gui.Parent = game:GetService("CoreGui") end)
-end
-if not gui.Parent then
-  pcall(function() gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") end)
-end
-if not gui.Parent then warn("[Meitnerium] Could not create the loader panel.") return end
-pcall(function()
-  local G = (type(getgenv) == "function" and getgenv()) or _G
-  G.__MEITNERIUM_LOADER_GUI = gui
-end)
-
-local shade = Instance.new("Frame")
-shade.Size = UDim2.fromScale(1, 1)
-shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-shade.BackgroundTransparency = 0.35
-shade.BorderSizePixel = 0
-shade.Parent = gui
-
-local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(390, 230)
-panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.BackgroundColor3 = Color3.fromRGB(16, 16, 16)
-panel.BorderSizePixel = 0
-panel.Parent = shade
-Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
-local outline = Instance.new("UIStroke", panel)
-outline.Color = Color3.fromRGB(58, 58, 58)
-
-local title = Instance.new("TextLabel")
-title.BackgroundTransparency = 1
-title.Position = UDim2.fromOffset(22, 18)
-title.Size = UDim2.new(1, -44, 0, 30)
-title.Font = Enum.Font.GothamBold
-title.Text = "MEITNERIUM"
-title.TextColor3 = Color3.fromRGB(245, 245, 245)
-title.TextSize = 19
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = panel
-
-local subtitle = Instance.new("TextLabel")
-subtitle.BackgroundTransparency = 1
-subtitle.Position = UDim2.fromOffset(22, 49)
-subtitle.Size = UDim2.new(1, -44, 0, 20)
-subtitle.Font = Enum.Font.Gotham
-subtitle.Text = "Enter your 24-hour access key"
-subtitle.TextColor3 = Color3.fromRGB(145, 145, 145)
-subtitle.TextSize = 12
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Parent = panel
-
-local input = Instance.new("TextBox")
-input.Position = UDim2.fromOffset(22, 88)
-input.Size = UDim2.new(1, -44, 0, 42)
-input.BackgroundColor3 = Color3.fromRGB(9, 9, 9)
-input.BorderSizePixel = 0
-input.ClearTextOnFocus = false
-input.Font = Enum.Font.Code
-input.PlaceholderText = "RBX-..."
-input.PlaceholderColor3 = Color3.fromRGB(100, 100, 100)
-input.Text = ""
-input.TextColor3 = Color3.fromRGB(240, 240, 240)
-input.TextSize = 14
-input.Parent = panel
-Instance.new("UICorner", input).CornerRadius = UDim.new(0, 8)
-
-local button = Instance.new("TextButton")
-button.Position = UDim2.fromOffset(22, 144)
-button.Size = UDim2.new(1, -44, 0, 40)
-button.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
-button.BorderSizePixel = 0
-button.Font = Enum.Font.GothamBold
-button.Text = "VERIFY AND LOAD"
-button.TextColor3 = Color3.fromRGB(12, 12, 12)
-button.TextSize = 12
-button.Parent = panel
-Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
-
-local status = Instance.new("TextLabel")
-status.BackgroundTransparency = 1
-status.Position = UDim2.fromOffset(22, 190)
-status.Size = UDim2.new(1, -44, 0, 22)
-status.Font = Enum.Font.Gotham
-status.Text = "Waiting for key"
-status.TextColor3 = Color3.fromRGB(145, 145, 145)
-status.TextSize = 11
-status.TextXAlignment = Enum.TextXAlignment.Left
-status.Parent = panel
-
-local hashSelfTestOk, hashSelfTest = pcall(sha256, "abc")
-if not hashSelfTestOk or hashSelfTest ~= SHA_VECTOR then
-  status.Text = "Executor SHA-256 check failed: " .. tostring(hashSelfTest):sub(1, 70)
-  status.TextColor3 = Color3.fromRGB(230, 125, 125)
-  button.Text = "UNSUPPORTED EXECUTOR"
-  warn("[Meitnerium] SHA-256 self-test failed: " .. tostring(hashSelfTest))
+local hashOk, hashTest = pcall(sha256, "abc")
+if not hashOk or hashTest ~= SHA_VECTOR then
+  warn("[Meitnerium] SHA-256 self-test failed: " .. tostring(hashTest))
   return
 end
 
-local busy = false
-button.MouseButton1Click:Connect(function()
-  if busy then return end
-  local key = input.Text:gsub("^%s+", ""):gsub("%s+$", "")
-  if key == "" then status.Text = "Enter your access key first." return end
-  busy = true
-  button.Text = "VERIFYING..."
-  status.Text = "Checking your license..."
-  task.spawn(function()
-    local ok, err = pcall(function()
-      local code, raw = send("POST", "/api/loader/session", { key = key, device_id = DEVICE })
-      local session = decode(raw)
-      if code ~= 200 or not session or session.success ~= true or type(session.token) ~= "string" then
-        error("SESSION_HTTP_" .. tostring(code) .. ": " .. tostring(session and session.error or raw):sub(1, 180))
-      end
-      local token = session.token
-      local function renew()
-        local s, b = send("POST", "/api/loader/session/renew", { device_id = DEVICE }, token)
-        local data = decode(b)
-        if s == 200 and data and data.success == true and type(data.token) == "string" then token = data.token return true end
-        return false
-      end
-      local dcode, draw = send("POST", "/api/loader/" .. SCRIPT_SLUG .. "/delivery", { device_id = DEVICE }, token)
-      local deliveryResponse = decode(draw)
-      if dcode ~= 200 or not deliveryResponse or deliveryResponse.success ~= true then
-        error("DELIVERY_HTTP_" .. tostring(dcode) .. ": " .. tostring(deliveryResponse and deliveryResponse.error or draw):sub(1, 180))
-      end
-      local d = deliveryResponse.delivery
-      if type(d) ~= "table" or type(d.url) ~= "string" or type(d.sha256) ~= "string" or #d.sha256 ~= 64
-        or type(d.size) ~= "number" or d.size < 1 or d.size > 16777216 or type(d.version) ~= "string" then
-        error("DELIVERY_INVALID")
-      end
-      status.Text = "Downloading version " .. d.version .. "..."
-      local payloadCode, payload = send("GET", d.url, nil, nil)
-      if payloadCode ~= 200 then error("PAYLOAD_HTTP_" .. tostring(payloadCode) .. ": " .. tostring(payload):sub(1, 180)) end
-      if #payload ~= d.size then error("PAYLOAD_SIZE_MISMATCH: expected " .. tostring(d.size) .. " bytes, received " .. tostring(#payload)) end
-      local hashOk, digest = pcall(sha256, payload)
-      if not hashOk or type(digest) ~= "string" or digest:lower() ~= d.sha256:lower() then
-        error("PAYLOAD_INTEGRITY_FAILED")
-      end
-      local compiled, chunk = pcall(loadstring, payload, "=Meitnerium")
-      if not compiled or type(chunk) ~= "function" then error("COMPILE_FAILED: " .. tostring(chunk):sub(1, 180)) end
-      status.Text = "Verified. Starting Meitnerium..."
-      button.Text = "LOADED"
-      local heartbeatCount = 0
-      local scriptActive = true
-      local function heartbeat()
-        local heartbeatCode, heartbeatRaw = send(
-          "POST",
-          "/api/loader/" .. SCRIPT_SLUG .. "/heartbeat",
-          { device_id = DEVICE },
-          token
-        )
-        local heartbeatData = decode(heartbeatRaw)
-        return heartbeatCode == 200 and heartbeatData and heartbeatData.success == true
-      end
-      if not heartbeat() then
-        warn("[Meitnerium] Initial usage heartbeat failed; script will still run but may show as UNUSED.")
-      end
-      task.spawn(function()
-        while task.wait(45) do
-          if not scriptActive then break end
-          heartbeatCount += 1
-          if not heartbeat() then
-            warn("[Meitnerium] Usage heartbeat stopped. The script may show as UNUSED.")
-            break
-          end
-          if heartbeatCount % 9 == 0 and not renew() then
-            warn("[Meitnerium] Loader session expired. Run the loader again.")
-            break
-          end
-        end
-      end)
-      status.Text = "Starting script..."
-      task.spawn(function()
-        local runOk, runErr = pcall(chunk)
-        if runOk then
-          if gui and gui.Parent then gui:Destroy() end
-        else
-          scriptActive = false
-          status.Text = "SCRIPT ERROR: " .. tostring(runErr):sub(1, 120)
-          status.TextColor3 = Color3.fromRGB(230, 125, 125)
-          button.Text = "SCRIPT ERROR"
-          warn("[Meitnerium] Script runtime error: " .. tostring(runErr))
-        end
-      end)
-    end)
-    if not ok then
-      status.Text = "Load failed: " .. tostring(err)
-      status.TextColor3 = Color3.fromRGB(230, 125, 125)
-      button.Text = "TRY AGAIN"
-      warn("[Meitnerium] " .. tostring(err))
-    end
-    busy = false
-  end)
-end)
+local deliveryCode, deliveryRaw = send("/api/loader/" .. SCRIPT_SLUG .. "/public-delivery")
+local deliveryResponse = decode(deliveryRaw)
+if deliveryCode ~= 200 or not deliveryResponse or deliveryResponse.success ~= true then
+  warn("[Meitnerium] Could not get the published release: " .. tostring(deliveryResponse and deliveryResponse.error or deliveryRaw):sub(1, 180))
+  return
+end
+
+local d = deliveryResponse.delivery
+if type(d) ~= "table" or type(d.url) ~= "string" or type(d.sha256) ~= "string"
+  or not d.sha256:match("^[%da-fA-F]+$") or #d.sha256 ~= 64
+  or type(d.size) ~= "number" or d.size < 1 or d.size > 16777216
+  or type(d.version) ~= "string" then
+  warn("[Meitnerium] Invalid release metadata.")
+  return
+end
+
+local payloadCode, payload = send(d.url)
+if payloadCode ~= 200 then
+  warn("[Meitnerium] Script download failed: HTTP " .. tostring(payloadCode) .. " " .. tostring(payload):sub(1, 160))
+  return
+end
+if #payload ~= d.size then
+  warn("[Meitnerium] Payload size mismatch.")
+  return
+end
+local digestOk, digest = pcall(sha256, payload)
+if not digestOk or type(digest) ~= "string" or digest:lower() ~= d.sha256:lower() then
+  warn("[Meitnerium] Payload integrity check failed.")
+  return
+end
+
+local compiled, chunk = pcall(loadstring, payload, "=Meitnerium")
+if not compiled or type(chunk) ~= "function" then
+  warn("[Meitnerium] Script compile failed: " .. tostring(chunk):sub(1, 180))
+  return
+end
+
+local runOk, runErr = pcall(chunk)
+if not runOk then warn("[Meitnerium] Script runtime error: " .. tostring(runErr):sub(1, 180)) end
 `;
 
 function sha256(value) {
@@ -596,6 +413,16 @@ async function initDb() {
     );
     CREATE INDEX IF NOT EXISTS loader_app_deliveries_expiry_idx
       ON loader_app_deliveries(expires_at);
+
+    CREATE TABLE IF NOT EXISTS loader_app_public_deliveries (
+      token_hash TEXT PRIMARY KEY,
+      release_id BIGINT NOT NULL REFERENCES loader_app_releases(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS loader_app_public_deliveries_expiry_idx
+      ON loader_app_public_deliveries(expires_at);
     CREATE TABLE IF NOT EXISTS loader_app_usage (
       id BIGSERIAL PRIMARY KEY,
       app_id BIGINT NOT NULL REFERENCES loader_apps(id) ON DELETE CASCADE,
@@ -877,6 +704,92 @@ app.post("/api/admin/scripts/:slug/rollback/:id", requireAdmin, async (req, res)
   );
   await audit("loader.script_rollback", `Restored ${slug} to v${result.rows[0].version} (#${id})`);
   res.json({ success: true, id, version: result.rows[0].version });
+});
+
+app.get("/api/loader/:slug/public-delivery", publicLimiter, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  if (!slug) return res.status(404).json({ success: false, error: "SCRIPT_NOT_FOUND" });
+
+  try {
+    const current = await pool.query(
+      `SELECT r.id, r.version, r.sha256, r.size_bytes
+       FROM loader_apps a
+       JOIN loader_app_current_releases c ON c.app_id = a.id
+       JOIN loader_app_releases r ON r.id = c.release_id
+       WHERE a.slug = $1 LIMIT 1`,
+      [slug]
+    );
+    if (!current.rowCount) {
+      return res.status(503).json({ success: false, error: "RELEASE_UNAVAILABLE" });
+    }
+
+    const release = current.rows[0];
+    const deliveryToken = crypto.randomBytes(32).toString("hex");
+    await pool.query(
+      `INSERT INTO loader_app_public_deliveries(token_hash, release_id, expires_at)
+       VALUES($1, $2, NOW() + ($3 * INTERVAL '1 second'))`,
+      [sha256(deliveryToken), release.id, LOADER_DELIVERY_SECONDS]
+    );
+
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      success: true,
+      delivery: {
+        url: `/api/loader/${slug}/public-payload?t=${deliveryToken}`,
+        sha256: release.sha256,
+        size: release.size_bytes,
+        version: release.version
+      }
+    });
+  } catch (error) {
+    console.error("Public loader delivery creation failed:", error.message);
+    return res.status(500).json({ success: false, error: "DELIVERY_FAILED" });
+  }
+});
+
+app.get("/api/loader/:slug/public-payload", publicLimiter, async (req, res) => {
+  const slug = validScriptSlug(req.params.slug);
+  const token = String(req.query.t || "").toLowerCase();
+  if (!slug || !/^[a-f0-9]{64}$/.test(token)) return res.status(404).send("Not found.");
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `SELECT d.token_hash, r.source
+       FROM loader_app_public_deliveries d
+       JOIN loader_app_releases r ON r.id = d.release_id
+       JOIN loader_apps a ON a.id = r.app_id
+       WHERE a.slug = $1 AND d.token_hash = $2
+         AND d.consumed_at IS NULL AND d.expires_at > NOW()
+       FOR UPDATE OF d`,
+      [slug, sha256(token)]
+    );
+
+    if (!result.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).send("Delivery unavailable.");
+    }
+
+    await client.query(
+      "UPDATE loader_app_public_deliveries SET consumed_at = NOW() WHERE token_hash = $1",
+      [sha256(token)]
+    );
+    await client.query("COMMIT");
+    res.set({
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    });
+    return res.send(result.rows[0].source);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Public script payload delivery failed:", error.message);
+    return res.status(500).send("Delivery failed.");
+  } finally {
+    client.release();
+  }
 });
 
 app.post("/api/loader/:slug/delivery", publicLimiter, async (req, res) => {
