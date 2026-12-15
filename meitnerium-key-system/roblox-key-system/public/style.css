@@ -989,3 +989,52 @@ body{font-size:14px;line-height:1.65}
 .discord-contact .button{flex:none}
 @media(max-width:1000px){.pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.pricing-section{margin-top:52px}.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pricing-card{padding:17px 14px}.pricing-price{font-size:32px}.pricing-card .button{font-size:9px;padding:10px 7px}.discord-contact{align-items:stretch;flex-direction:column;padding:22px;margin-top:14px}.discord-contact .button{width:100%}}
+
+
+/* Payment options and Robux pricing refinement. */
+.pricing-robux{
+  display:block;
+  margin-top:5px;
+  color:#617568;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.1px;
+}
+.pricing-detail{margin-top:5px}
+.payment-methods{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:18px auto 0;
+  padding:15px 18px;
+  border:1px solid rgba(23,97,63,.12);
+  border-radius:14px;
+  background:rgba(255,255,255,.56);
+}
+.payment-methods-label{
+  margin-right:5px;
+  color:var(--winter-muted);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:1.25px;
+}
+.payment-method{
+  display:inline-flex;
+  align-items:center;
+  min-height:29px;
+  padding:6px 11px;
+  border:1px solid rgba(23,97,63,.15);
+  border-radius:999px;
+  background:rgba(255,255,255,.82);
+  color:var(--winter-ink);
+  font-size:10px;
+  font-weight:800;
+}
+@media(max-width:650px){
+  .pricing-robux{font-size:9px}
+  .payment-methods{gap:7px;padding:13px 11px}
+  .payment-methods-label{width:100%;margin:0;text-align:center}
+  .payment-method{font-size:9px;padding:6px 9px}
+}
