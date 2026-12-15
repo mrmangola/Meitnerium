@@ -321,7 +321,8 @@ function publicKeyRow(row) {
     hwidEnabled: row.hwid_enabled,
     lastUsedAt: row.last_used_at,
     useCount: row.use_count,
-    source: row.source
+    source: row.source,
+    scriptSlug: row.script_slug || null
   };
 }
 async function initDb() {
@@ -331,6 +332,7 @@ async function initDb() {
       key_hash TEXT NOT NULL UNIQUE,
       key_prefix TEXT NOT NULL,
       source TEXT NOT NULL DEFAULT 'manual',
+      script_slug TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL,
       revoked_at TIMESTAMPTZ,
@@ -397,6 +399,9 @@ async function initDb() {
       size_bytes INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE license_keys ADD COLUMN IF NOT EXISTS script_slug TEXT;
+    CREATE INDEX IF NOT EXISTS license_keys_script_scope_idx ON license_keys(script_slug);
+
     CREATE INDEX IF NOT EXISTS loader_app_releases_app_idx
       ON loader_app_releases(app_id, id DESC);
     CREATE TABLE IF NOT EXISTS loader_app_current_releases (
@@ -1162,15 +1167,23 @@ app.get("/api/admin/keys", requireAdmin, async (req, res) => {
 app.post("/api/admin/keys", requireAdmin, async (req, res) => {
   const hours = cleanDuration(req.body?.hours ?? DEFAULT_HOURS);
   const hwidEnabled = req.body?.hwidEnabled === true;
+  const requestedSlug = String(req.body?.scriptSlug || "").trim().toLowerCase();
+  const scriptSlug = requestedSlug ? validScriptSlug(requestedSlug) : null;
   if (!hours) return res.status(400).json({ error: "Duration must be between 1 and 8760 hours." });
+  if (requestedSlug && !scriptSlug) return res.status(400).json({ error: "Choose a valid script." });
+  if (scriptSlug) {
+    const script = await pool.query("SELECT slug FROM loader_apps WHERE slug = $1 LIMIT 1", [scriptSlug]);
+    if (!script.rowCount) return res.status(404).json({ error: "Selected script was not found." });
+  }
+
   const key = makeKey();
   const expiresAt = new Date(Date.now() + hours * 3600000);
   const result = await pool.query(
-    `INSERT INTO license_keys(key_hash,key_prefix,source,expires_at,hwid_enabled)
-     VALUES($1,$2,'manual',$3,$4) RETURNING *`,
-    [sha256(key), key.slice(0, 12), expiresAt, hwidEnabled]
+    `INSERT INTO license_keys(key_hash,key_prefix,source,script_slug,expires_at,hwid_enabled)
+     VALUES($1,$2,'manual',$3,$4,$5) RETURNING *`,
+    [sha256(key), key.slice(0, 12), scriptSlug, expiresAt, hwidEnabled]
   );
-  await audit("key.created", `Manual key ${key.slice(0, 12)} created for ${hours}h`);
+  await audit("key.created", `Manual key ${key.slice(0, 12)} created for ${hours}h${scriptSlug ? ` / script: ${scriptSlug}` : " / all scripts"}`);
   res.status(201).json({ key, record: publicKeyRow(result.rows[0]) });
 });
 app.patch("/api/admin/keys/:id", requireAdmin, async (req, res) => {
@@ -1267,10 +1280,16 @@ app.get("/workink/return", publicLimiter, async (req, res) => {
 app.post("/api/keys/validate", publicLimiter, async (req, res) => {
   const key = String(req.body?.key || "").trim();
   const deviceId = String(req.body?.deviceId || "").trim();
+  const requestedSlug = String(req.body?.scriptSlug || "").trim().toLowerCase();
+  const scriptSlug = requestedSlug ? validScriptSlug(requestedSlug) : null;
   if (key.length < 12 || key.length > 100) return res.status(400).json({ valid: false, error: "Invalid key format." });
+  if (requestedSlug && !scriptSlug) return res.status(400).json({ valid: false, error: "Invalid script." });
   const result = await pool.query("SELECT * FROM license_keys WHERE key_hash=$1", [sha256(key)]);
   if (!result.rowCount) return res.status(404).json({ valid: false, error: "Key not found." });
   const row = result.rows[0];
+  if (row.script_slug && row.script_slug !== scriptSlug) {
+    return res.status(403).json({ valid: false, error: "This key is restricted to a different script." });
+  }
   if (keyStatus(row) !== "active") return res.status(403).json({ valid: false, error: `Key ${keyStatus(row)}.` });
   if (row.hwid_enabled) {
     if (!deviceId || deviceId.length > 200) return res.status(400).json({ valid: false, error: "Device ID required for this key." });
@@ -1284,7 +1303,7 @@ app.post("/api/keys/validate", publicLimiter, async (req, res) => {
     }
   }
   await pool.query("UPDATE license_keys SET last_used_at=NOW(), use_count=use_count+1 WHERE id=$1", [row.id]);
-  res.json({ valid: true, expiresAt: row.expires_at, hwidEnabled: row.hwid_enabled });
+  res.json({ valid: true, expiresAt: row.expires_at, hwidEnabled: row.hwid_enabled, scriptSlug: row.script_slug || null });
 });
 
 app.get("*", (req, res, next) => {
