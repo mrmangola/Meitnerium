@@ -54,7 +54,7 @@ async function loadKeys() {
     <td><span class="pill ${k.status}">${k.status}</span></td><td>${date(k.createdAt)}</td><td>${date(k.expiresAt)}</td><td>${k.useCount}</td>
     <td>${k.hwidEnabled ? '<span class="pill active">ON</span>' : '<span class="muted">OFF</span>'}</td>
     <td><div class="actions"><button data-action="extend" data-id="${k.id}">+24h</button><button data-action="hwid" data-enabled="${!k.hwidEnabled}" data-id="${k.id}">${k.hwidEnabled ? "Unlock" : "Lock"}</button><button class="danger" data-action="revoke" data-id="${k.id}">Revoke</button><button class="danger" data-action="delete" data-id="${k.id}">Delete</button></div></td>
-  </tr>`).join("") : '<tr><td colspan="7" class="empty-cell">No keys found.</td></tr>';
+  </tr>`).join("") : '<tr><td colspan="8" class="empty-cell">No keys found.</td></tr>';
 }
 async function loadEvents() {
   const rows = await api("/api/admin/events");
