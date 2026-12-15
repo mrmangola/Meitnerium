@@ -1038,3 +1038,133 @@ body{font-size:14px;line-height:1.65}
   .payment-methods-label{width:100%;margin:0;text-align:center}
   .payment-method{font-size:9px;padding:6px 9px}
 }
+
+
+/* Meitnerium Christmas decorations: festive, lightweight and responsive. */
+.christmas-lights{
+  position:absolute;
+  z-index:60;
+  top:0;left:0;right:0;
+  height:19px;
+  pointer-events:none;
+  background:
+    radial-gradient(circle,#e45d61 0 3px,transparent 4px) 10px 5px/58px 16px repeat-x,
+    radial-gradient(circle,#e8bd58 0 3px,transparent 4px) 39px 9px/58px 16px repeat-x,
+    radial-gradient(circle,#4a9b70 0 3px,transparent 4px) 68px 5px/58px 16px repeat-x;
+  filter:drop-shadow(0 1px 3px rgba(30,70,45,.18));
+}
+.christmas-lights::before{
+  content:"";
+  position:absolute;
+  left:0;right:0;top:-7px;height:19px;
+  border-bottom:2px solid rgba(36,103,70,.8);
+  border-radius:0 0 48% 48%;
+}
+.christmas-snow{
+  position:fixed;
+  inset:0;
+  z-index:45;
+  overflow:hidden;
+  pointer-events:none;
+  user-select:none;
+}
+.christmas-snow span{
+  position:absolute;
+  top:-32px;
+  left:var(--snow-left);
+  color:rgba(255,255,255,.82);
+  font-size:var(--snow-size,13px);
+  text-shadow:0 1px 4px rgba(41,85,61,.17);
+  animation:meitnerium-snowfall var(--snow-duration,17s) linear var(--snow-delay,0s) infinite;
+  will-change:transform;
+}
+.christmas-snow span:nth-child(1){--snow-left:4%;--snow-duration:17s;--snow-delay:-8s}
+.christmas-snow span:nth-child(2){--snow-left:11%;--snow-size:10px;--snow-duration:21s;--snow-delay:-13s}
+.christmas-snow span:nth-child(3){--snow-left:18%;--snow-size:16px;--snow-duration:19s;--snow-delay:-3s}
+.christmas-snow span:nth-child(4){--snow-left:25%;--snow-duration:23s;--snow-delay:-17s}
+.christmas-snow span:nth-child(5){--snow-left:32%;--snow-size:11px;--snow-duration:18s;--snow-delay:-10s}
+.christmas-snow span:nth-child(6){--snow-left:39%;--snow-size:15px;--snow-duration:22s;--snow-delay:-5s}
+.christmas-snow span:nth-child(7){--snow-left:46%;--snow-duration:20s;--snow-delay:-15s}
+.christmas-snow span:nth-child(8){--snow-left:53%;--snow-size:11px;--snow-duration:24s;--snow-delay:-9s}
+.christmas-snow span:nth-child(9){--snow-left:60%;--snow-size:15px;--snow-duration:18s;--snow-delay:-2s}
+.christmas-snow span:nth-child(10){--snow-left:67%;--snow-duration:22s;--snow-delay:-12s}
+.christmas-snow span:nth-child(11){--snow-left:74%;--snow-size:10px;--snow-duration:19s;--snow-delay:-7s}
+.christmas-snow span:nth-child(12){--snow-left:81%;--snow-size:16px;--snow-duration:23s;--snow-delay:-18s}
+.christmas-snow span:nth-child(13){--snow-left:88%;--snow-duration:20s;--snow-delay:-11s}
+.christmas-snow span:nth-child(14){--snow-left:94%;--snow-size:11px;--snow-duration:24s;--snow-delay:-4s}
+.christmas-snow span:nth-child(15){--snow-left:15%;--snow-size:12px;--snow-duration:26s;--snow-delay:-20s}
+.christmas-snow span:nth-child(16){--snow-left:90%;--snow-size:12px;--snow-duration:27s;--snow-delay:-23s}
+@keyframes meitnerium-snowfall{
+  0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:0}
+  10%{opacity:.62}
+  90%{opacity:.55}
+  100%{transform:translate3d(34px,110vh,0) rotate(180deg);opacity:0}
+}
+.christmas-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 12px;
+  border:1px solid rgba(181,54,66,.18);
+  border-radius:999px;
+  background:rgba(255,255,255,.68);
+  color:#a83b46!important;
+  font-weight:800;
+  letter-spacing:1.25px;
+}
+.christmas-kicker::before,.christmas-kicker::after{
+  content:"✦";
+  color:#c69a41;
+  font-size:11px;
+}
+.holiday-label{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:11px;
+  padding:6px 10px;
+  border:1px solid rgba(168,59,70,.16);
+  border-radius:999px;
+  background:rgba(255,255,255,.72);
+  color:#a83b46;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:1.3px;
+}
+.pricing-card{position:relative}
+.pricing-card-featured::before{
+  content:"HOLIDAY PICK";
+  position:absolute;
+  top:-9px;right:13px;
+  padding:5px 8px;
+  border-radius:999px;
+  background:#a83b46;
+  color:#fff;
+  font-size:7px;
+  font-weight:900;
+  letter-spacing:1px;
+  box-shadow:0 3px 10px rgba(168,59,70,.18);
+}
+.get-panel{position:relative}
+.get-panel::after{
+  content:"✦";
+  position:absolute;
+  top:14px;right:56px;
+  color:#c69a41;
+  font-size:13px;
+  pointer-events:none;
+}
+.discord-contact{border-color:rgba(168,59,70,.16)}
+.discord-contact h3::before{content:"❄ ";color:#a83b46;font-size:.82em}
+.site-bottom-cta{border-color:rgba(168,59,70,.14)}
+.topbar,.hero,.site-content,footer{position:relative;z-index:1}
+@media(max-width:650px){
+  .christmas-lights{height:15px;background-size:48px 14px}
+  .christmas-kicker{font-size:8px;letter-spacing:.9px}
+  .holiday-label{margin-bottom:9px}
+  .christmas-snow span:nth-child(even){display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .christmas-snow{display:none!important}
+  .christmas-lights{filter:none}
+}
