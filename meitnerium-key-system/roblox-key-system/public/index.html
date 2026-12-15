@@ -66,11 +66,11 @@
         <p>Choose a plan, then press Purchase to arrange your order with the Meitnerium team.</p>
       </div>
       <div class="pricing-grid">
-        <article class="pricing-card"><span class="pricing-duration">1 DAY</span><strong class="pricing-price">$1.99</strong><span class="pricing-robux">or R$280</span><span class="pricing-detail">24-hour access</span><a class="button ghost" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Purchase ↗</a></article>
-        <article class="pricing-card"><span class="pricing-duration">7 DAYS</span><strong class="pricing-price">$4.99</strong><span class="pricing-robux">or R$700</span><span class="pricing-detail">7-day access</span><a class="button ghost" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Purchase ↗</a></article>
-        <article class="pricing-card"><span class="pricing-duration">14 DAYS</span><strong class="pricing-price">$7.99</strong><span class="pricing-robux">or R$1,120</span><span class="pricing-detail">14-day access</span><a class="button ghost" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Purchase ↗</a></article>
-        <article class="pricing-card pricing-card-featured"><span class="pricing-duration">1 MONTH</span><strong class="pricing-price">$14.99</strong><span class="pricing-robux">or R$2,100</span><span class="pricing-detail">30-day access</span><a class="button primary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Purchase ↗</a></article>
-        <article class="pricing-card"><span class="pricing-duration">LIFETIME</span><strong class="pricing-price">$19.99</strong><span class="pricing-robux">or R$2,800</span><span class="pricing-detail">Permanent access</span><a class="button ghost" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Purchase ↗</a></article>
+        <article class="pricing-card"><span class="pricing-duration">1 DAY</span><strong class="pricing-price">$1.99</strong><span class="pricing-robux">or R$280</span><span class="pricing-detail">24-hour access</span><button class="button ghost" type="button" data-purchase-plan="1 DAY" data-purchase-price="$1.99" data-purchase-robux="R$280">Purchase ↗</button></article>
+        <article class="pricing-card"><span class="pricing-duration">7 DAYS</span><strong class="pricing-price">$4.99</strong><span class="pricing-robux">or R$700</span><span class="pricing-detail">7-day access</span><button class="button ghost" type="button" data-purchase-plan="7 DAYS" data-purchase-price="$4.99" data-purchase-robux="R$700">Purchase ↗</button></article>
+        <article class="pricing-card"><span class="pricing-duration">14 DAYS</span><strong class="pricing-price">$7.99</strong><span class="pricing-robux">or R$1,120</span><span class="pricing-detail">14-day access</span><button class="button ghost" type="button" data-purchase-plan="14 DAYS" data-purchase-price="$7.99" data-purchase-robux="R$1,120">Purchase ↗</button></article>
+        <article class="pricing-card pricing-card-featured"><span class="pricing-duration">1 MONTH</span><strong class="pricing-price">$14.99</strong><span class="pricing-robux">or R$2,100</span><span class="pricing-detail">30-day access</span><button class="button primary" type="button" data-purchase-plan="1 MONTH" data-purchase-price="$14.99" data-purchase-robux="R$2,100">Purchase ↗</button></article>
+        <article class="pricing-card"><span class="pricing-duration">LIFETIME</span><strong class="pricing-price">$19.99</strong><span class="pricing-robux">or R$2,800</span><span class="pricing-detail">Permanent access</span><button class="button ghost" type="button" data-purchase-plan="LIFETIME" data-purchase-price="$19.99" data-purchase-robux="R$2,800">Purchase ↗</button></article>
       </div>
       <div class="payment-methods" aria-label="Accepted payment methods">
         <span class="payment-methods-label">ACCEPTED PAYMENT METHODS</span>
@@ -115,6 +115,22 @@
       <a class="button primary" href="#get-key">Open key setup <span aria-hidden="true">↗</span></a>
     </div>
   </section>
+
+  <dialog class="purchase-dialog" id="purchase-dialog" aria-labelledby="purchase-dialog-title" aria-describedby="purchase-dialog-description">
+    <div class="purchase-dialog-shell">
+      <button class="purchase-dialog-close" id="purchase-dialog-close" type="button" aria-label="Close purchase message">×</button>
+      <span class="eyebrow">MEITNERIUM PURCHASE</span>
+      <h2 id="purchase-dialog-title">One quick step before checkout.</h2>
+      <p id="purchase-dialog-description">Please open a ticket in our Discord server to complete your purchase. Tell our staff which plan and payment method you prefer, and our team will assist you as soon as possible.</p>
+      <p class="purchase-selected-plan" id="purchase-selected-plan" hidden></p>
+      <p class="purchase-payment-note">Available methods: PayPal, cryptocurrency, and Robux.</p>
+      <div class="purchase-dialog-actions">
+        <button class="button ghost" id="purchase-dialog-cancel" type="button">Maybe later</button>
+        <a class="button primary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Open Discord ticket ↗</a>
+      </div>
+      <span class="purchase-dialog-footnote">Discord opens in a new tab. This page will stay open.</span>
+    </div>
+  </dialog>
   <footer><span>© <span id="year"></span> MEITNERIUM</span><span>ROBLOX LUAU · LICENSE SERVICE</span></footer>
-  <script src="/app.js?v=workink-only-2" defer></script>
+  <script src="/app.js?v=purchase-dialog-1" defer></script>
 </body></html>
