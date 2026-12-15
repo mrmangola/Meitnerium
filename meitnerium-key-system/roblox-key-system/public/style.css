@@ -958,3 +958,34 @@ body>.topbar{
 .provider-panel .provider-choice.button.primary{
   border:1px solid rgba(23,97,63,.18)!important;
 }
+
+
+/* Typography refresh: Manrope for interface text, Sora for display headings. */
+html{scroll-behavior:smooth}
+body,button,input,select,textarea,.button,.nav-admin{font-family:"Manrope",sans-serif!important;font-optical-sizing:auto;letter-spacing:normal}
+h1,h2,h3,h4,.brand,.hero h1,.dash-heading h1,.login-panel h1,.site-section-heading h2,.site-faq-intro h2,.panel h2,.value-card h3,.site-bottom-cta strong,.discord-contact h3,.pricing-price{font-family:"Sora",sans-serif!important}
+body{font-size:14px;line-height:1.65}
+.hero h1{letter-spacing:-2.8px;line-height:1.08}
+.site-section-heading h2{letter-spacing:-1.5px}
+.brand{font-weight:700;letter-spacing:1.35px}
+.button{font-weight:800;letter-spacing:.05px}
+
+/* Paid script pricing and Discord contact. */
+.pricing-section{margin-top:78px}
+.pricing-heading{margin-bottom:24px}
+.pricing-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.pricing-card{display:flex;min-width:0;flex-direction:column;align-items:flex-start;padding:20px 17px;border:1px solid rgba(255,255,255,.92);border-radius:17px;background:rgba(255,255,255,.7);box-shadow:0 10px 28px rgba(31,73,49,.055)}
+.pricing-card-featured{border-color:rgba(23,97,63,.3);background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(228,241,231,.92));box-shadow:0 14px 34px rgba(23,97,63,.09)}
+.pricing-duration{font-size:9px;font-weight:800;letter-spacing:1.4px;color:var(--winter-muted)}
+.pricing-price{display:block;margin:13px 0 1px;color:var(--winter-ink);font-size:37px;line-height:1.1;letter-spacing:-1.8px}
+.pricing-detail{min-height:24px;color:var(--winter-muted);font-size:10px}
+.pricing-card .button{width:100%;margin-top:20px;padding:11px 9px;font-size:10px;white-space:normal;text-align:center}
+.pricing-card .button.ghost{color:var(--winter-ink)!important;background:rgba(255,255,255,.72)!important;border:1px solid rgba(23,97,63,.17)!important}
+.pricing-card .button.ghost:hover{background:#fff!important;border-color:rgba(23,97,63,.35)!important}
+.discord-contact{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:20px;padding:26px 28px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:linear-gradient(110deg,rgba(255,255,255,.9),rgba(241,247,242,.88));box-shadow:var(--winter-shadow-soft)}
+.discord-contact .eyebrow{display:block;margin-bottom:8px}
+.discord-contact h3{margin:0;color:var(--winter-ink);font-size:22px;letter-spacing:-.7px}
+.discord-contact p{max-width:570px;margin:7px 0 0;color:var(--winter-muted);font-size:11px;line-height:1.8}
+.discord-contact .button{flex:none}
+@media(max-width:1000px){.pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.pricing-section{margin-top:52px}.pricing-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pricing-card{padding:17px 14px}.pricing-price{font-size:32px}.pricing-card .button{font-size:9px;padding:10px 7px}.discord-contact{align-items:stretch;flex-direction:column;padding:22px;margin-top:14px}.discord-contact .button{width:100%}}
