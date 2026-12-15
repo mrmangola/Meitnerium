@@ -61,3 +61,27 @@ if (!getKeyButton || !statusLine) {
     }
   });
 }
+
+
+// Purchase flow: show instructions first; open Discord only from the dialog.
+const purchaseDialog = document.getElementById("purchase-dialog");
+const purchaseSelectedPlan = document.getElementById("purchase-selected-plan");
+if (purchaseDialog && typeof purchaseDialog.showModal === "function") {
+  document.querySelectorAll("[data-purchase-plan]").forEach(button => {
+    button.addEventListener("click", () => {
+      const plan = button.dataset.purchasePlan || "Selected plan";
+      const price = button.dataset.purchasePrice || "";
+      const robux = button.dataset.purchaseRobux || "";
+      purchaseSelectedPlan.textContent = `Selected plan: ${plan} — ${price} / ${robux}`;
+      purchaseSelectedPlan.hidden = false;
+      purchaseDialog.showModal();
+    });
+  });
+
+  const closePurchaseDialog = () => purchaseDialog.close();
+  document.getElementById("purchase-dialog-close")?.addEventListener("click", closePurchaseDialog);
+  document.getElementById("purchase-dialog-cancel")?.addEventListener("click", closePurchaseDialog);
+  purchaseDialog.addEventListener("click", event => {
+    if (event.target === purchaseDialog) closePurchaseDialog();
+  });
+}
