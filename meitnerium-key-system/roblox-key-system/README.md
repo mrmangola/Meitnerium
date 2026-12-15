@@ -74,7 +74,7 @@ The validation API is:
 
 **Feature-level access:** The remote loader starts the base script without a global key prompt. Call this validation API only when the user enables or uses Auto Play, and keep unrelated script features available without a key. Because the base loader is public, anyone who has its loader URL can retrieve the published script; this design gates Auto Play, not the script source itself.
 
-JSON body:
+JSON body for a general key:
 
 ```json
 {
@@ -82,6 +82,18 @@ JSON body:
   "deviceId": "optional-stable-installation-id"
 }
 ```
+
+For a script-restricted key, also send the exact script slug shown in Script Manager:
+
+```json
+{
+  "key": "RBX-YOUR-KEY-HERE",
+  "deviceId": "optional-stable-installation-id",
+  "scriptSlug": "meitnerium"
+}
+```
+
+A key created for one script is rejected for every other script, or when scriptSlug is omitted. Existing general keys and Work.ink keys remain valid across scripts.
 
 Successful response:
 
@@ -102,7 +114,8 @@ local API = "https://YOUR-APP-DOMAIN/api/keys/validate"
 local function validateKey(key, deviceId)
     local body = HttpService:JSONEncode({
         key = key,
-        deviceId = deviceId
+        deviceId = deviceId,
+        scriptSlug = "meitnerium" -- replace with the script's exact Script Manager slug
     })
 
     local response = request({
