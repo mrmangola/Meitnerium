@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const loginView = $("login-view"), dashboardView = $("dashboard-view");
 let toastTimer;
+let availableScripts = [];
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
@@ -15,6 +16,7 @@ function date(value) { return value ? new Date(value).toLocaleString() : "—"; 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 async function showDashboard() {
   loginView.hidden = true; dashboardView.hidden = false;
+  await loadScripts();
   await Promise.all([loadOverview(), loadKeys(), loadEvents()]);
 }
 async function checkAuth() {
@@ -35,11 +37,20 @@ async function loadOverview() {
   $("stat-total").textContent = d.total; $("stat-active").textContent = d.active;
   $("stat-expired").textContent = d.expired; $("stat-revoked").textContent = d.revoked;
 }
+async function loadScripts() {
+  availableScripts = await api("/api/admin/scripts");
+  const select = $("key-script");
+  const selected = select.value;
+  select.innerHTML = '<option value="">All scripts (general key)</option>' +
+    availableScripts.map(script => `<option value="${escapeHtml(script.slug)}">${escapeHtml(script.name)} (/${escapeHtml(script.slug)})</option>`).join("");
+  if ([...select.options].some(option => option.value === selected)) select.value = selected;
+}
 async function loadKeys() {
   const q = encodeURIComponent($("key-search").value.trim());
   const rows = await api(`/api/admin/keys?search=${q}`);
   $("keys-body").innerHTML = rows.length ? rows.map(k => `<tr>
     <td><code>${escapeHtml(k.prefix)}…</code><small class="cell-sub">${escapeHtml(k.source)}</small></td>
+    <td>${k.scriptSlug ? escapeHtml(availableScripts.find(script => script.slug === k.scriptSlug)?.name || k.scriptSlug) : '<span class="muted">All scripts</span>'}</td>
     <td><span class="pill ${k.status}">${k.status}</span></td><td>${date(k.createdAt)}</td><td>${date(k.expiresAt)}</td><td>${k.useCount}</td>
     <td>${k.hwidEnabled ? '<span class="pill active">ON</span>' : '<span class="muted">OFF</span>'}</td>
     <td><div class="actions"><button data-action="extend" data-id="${k.id}">+24h</button><button data-action="hwid" data-enabled="${!k.hwidEnabled}" data-id="${k.id}">${k.hwidEnabled ? "Unlock" : "Lock"}</button><button class="danger" data-action="revoke" data-id="${k.id}">Revoke</button><button class="danger" data-action="delete" data-id="${k.id}">Delete</button></div></td>
@@ -52,7 +63,11 @@ async function loadEvents() {
 $("create-form").addEventListener("submit", async e => {
   e.preventDefault(); const data = new FormData(e.currentTarget);
   try {
-    const result = await api("/api/admin/keys", { method: "POST", body: JSON.stringify({ hours: Number(data.get("hours")), hwidEnabled: data.get("hwidEnabled") === "on" }) });
+    const result = await api("/api/admin/keys", { method: "POST", body: JSON.stringify({
+      hours: Number(data.get("hours")),
+      hwidEnabled: data.get("hwidEnabled") === "on",
+      scriptSlug: data.get("scriptSlug") || null
+    }) });
     $("new-key-value").textContent = result.key; $("new-key-box").hidden = false;
     await Promise.all([loadOverview(), loadKeys(), loadEvents()]); toast("Key generated. Copy it now.");
   } catch (err) { toast(err.message); }
