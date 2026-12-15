@@ -1168,3 +1168,42 @@ body{font-size:14px;line-height:1.65}
   .christmas-snow{display:none!important}
   .christmas-lights{filter:none}
 }
+
+
+/* Purchase confirmation modal: Discord is opened only after the user chooses. */
+.purchase-dialog{
+  width:min(92vw,490px);max-width:490px;padding:0;overflow:visible;
+  border:1px solid rgba(23,97,63,.2);border-radius:22px;
+  background:rgba(250,253,250,.98);color:var(--winter-ink);
+  box-shadow:0 28px 90px rgba(19,48,31,.28);
+}
+.purchase-dialog::backdrop{background:rgba(14,25,18,.56);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.purchase-dialog-shell{position:relative;padding:34px}
+.purchase-dialog-close{
+  position:absolute;top:15px;right:17px;width:34px;height:34px;
+  display:grid;place-items:center;border:1px solid rgba(23,97,63,.14);
+  border-radius:10px;background:rgba(255,255,255,.82);color:var(--winter-ink);
+  font:500 22px/1 "Manrope",sans-serif;cursor:pointer;
+}
+.purchase-dialog h2{
+  max-width:390px;margin:12px 30px 10px 0;color:var(--winter-ink);
+  font:700 25px/1.18 "Sora",sans-serif;letter-spacing:-.8px;
+}
+.purchase-dialog p{margin:10px 0 0;color:var(--winter-muted);font:500 12px/1.8 "Manrope",sans-serif}
+.purchase-selected-plan{
+  padding:10px 12px;border:1px solid rgba(23,97,63,.15);border-radius:10px;
+  background:#edf5ee;color:#184b32!important;font-weight:800!important;
+}
+.purchase-payment-note{font-size:10px!important}
+.purchase-dialog-actions{display:flex;gap:10px;margin-top:23px}
+.purchase-dialog-actions .button{flex:1;min-height:44px}
+.purchase-dialog-footnote{
+  display:block;margin-top:13px;color:#77877c;
+  font:500 9px "Manrope",sans-serif;text-align:center;
+}
+@media(max-width:520px){
+  .purchase-dialog-shell{padding:29px 22px 24px}
+  .purchase-dialog h2{font-size:22px}
+  .purchase-dialog-actions{flex-direction:column-reverse}
+  .purchase-dialog-actions .button{width:100%}
+}
