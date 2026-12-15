@@ -102,6 +102,7 @@ async function getLoaderSession(req, deviceId) {
      FROM loader_sessions s
      JOIN license_keys k ON k.id = s.license_key_id
      WHERE s.token_hash = $1 AND s.device_hash = $2 AND s.expires_at > NOW()
+       AND k.script_slug IS NULL
      LIMIT 1`,
     [tokenHash, deviceHash]
   );
@@ -991,6 +992,9 @@ app.post("/api/loader/session", publicLimiter, async (req, res) => {
     return res.status(403).json({ success: false, error: "KEY_INVALID" });
   }
   const license = found.rows[0];
+  if (license.script_slug) {
+    return res.status(403).json({ success: false, error: "SCRIPT_SCOPE_REQUIRED" });
+  }
   const deviceHash = sha256(deviceId);
   if (license.hwid_enabled) {
     const locked = await pool.query(
@@ -1033,6 +1037,7 @@ app.post("/api/loader/session/renew", publicLimiter, async (req, res) => {
        AND s.expires_at > NOW()
        AND k.id = s.license_key_id
        AND k.revoked_at IS NULL AND k.expires_at > NOW()
+       AND k.script_slug IS NULL
        AND (NOT k.hwid_enabled OR k.hwid_hash = s.device_hash)
      RETURNING s.id`,
     [oldHash, sha256(deviceId), newHash, LOADER_SESSION_SECONDS]
