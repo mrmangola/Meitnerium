@@ -1317,7 +1317,7 @@ app.get("*", (req, res, next) => {
 });
 
 initDb().then(() => {
-  app.listen(PORT, () => console.log(`Key system listening on ${PORT}`));
+  app.listen(PORT, "0.0.0.0", () => console.log(`Key system listening on 0.0.0.0:${PORT}`));
 }).catch(err => {
   console.error("Database initialization failed:", err);
   process.exit(1);
