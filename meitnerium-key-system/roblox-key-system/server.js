@@ -122,6 +122,7 @@ const LOADER_BOOTSTRAP = String.raw`
 -- The base script loads without a key; Auto Play performs its own key validation.
 local API = "__API_ORIGIN__"
 local SCRIPT_SLUG = "__SCRIPT_SLUG__"
+local KEY_REQUIRED = __KEY_REQUIRED__
 local HttpService = game:GetService("HttpService")
 
 local requestFn
@@ -137,6 +138,7 @@ pcall(function()
 end)
 if not requestFn then warn("[Meitnerium] No supported HTTP request function was found.") return end
 if type(loadstring) ~= "function" then warn("[Meitnerium] loadstring is unavailable in this environment.") return end
+if KEY_REQUIRED then
 -- KEY GATE: a valid key is required before this script loads. The first device
 -- to use the key is locked to it by the server.
 local KEY_FILE = "Meitnerium_key_" .. SCRIPT_SLUG .. ".txt"
@@ -242,6 +244,7 @@ if not authorized then
 	end
 end
 while not authorized do task.wait(0.25) end
+end
 
 local function send(route)
   local ok, response = pcall(requestFn, {
@@ -404,7 +407,8 @@ function validScriptSlug(value) {
 function loaderBootstrapFor(slug) {
   return LOADER_BOOTSTRAP
     .replaceAll("__API_ORIGIN__", APP_URL)
-    .replaceAll("__SCRIPT_SLUG__", slug);
+    .replaceAll("__SCRIPT_SLUG__", slug)
+    .replaceAll("__KEY_REQUIRED__", (slug === "meitnerium" || slug === "testers") ? "false" : "true");
 }
 
 function requireAdmin(req, res, next) {
