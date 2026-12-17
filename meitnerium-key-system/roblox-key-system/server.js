@@ -137,6 +137,111 @@ pcall(function()
 end)
 if not requestFn then warn("[Meitnerium] No supported HTTP request function was found.") return end
 if type(loadstring) ~= "function" then warn("[Meitnerium] loadstring is unavailable in this environment.") return end
+-- KEY GATE: a valid key is required before this script loads. The first device
+-- to use the key is locked to it by the server.
+local KEY_FILE = "Meitnerium_key_" .. SCRIPT_SLUG .. ".txt"
+local function deviceId()
+	local ok, hwid = pcall(function()
+		if type(gethwid) == "function" then return gethwid() end
+	end)
+	if ok and type(hwid) == "string" and #hwid > 0 then return hwid end
+	local ok2, cid = pcall(function()
+		return game:GetService("RbxAnalyticsService"):GetClientId()
+	end)
+	if ok2 and type(cid) == "string" and #cid > 0 then return cid end
+	return "unknown-device"
+end
+local function validate(key)
+	if type(key) ~= "string" or #key < 12 then return false, "Enter a valid key." end
+	local ok, res = pcall(requestFn, {
+		Url = API .. "/api/keys/validate",
+		Method = "POST",
+		Headers = { ["Content-Type"] = "application/json", ["Accept"] = "application/json" },
+		Body = HttpService:JSONEncode({ key = key, deviceId = deviceId(), scriptSlug = SCRIPT_SLUG }),
+	})
+	if not ok or type(res) ~= "table" then return false, "Could not reach key server." end
+	local raw = res.Body or res.body or res.Response or ""
+	local okJson, data = pcall(function() return HttpService:JSONDecode(raw) end)
+	if not okJson or type(data) ~= "table" then return false, "Invalid key server response." end
+	if data.valid == true then return true, nil end
+	return false, tostring(data.error or "Key rejected.")
+end
+local savedKey = ""
+if type(isfile) == "function" and type(readfile) == "function" and isfile(KEY_FILE) then
+	local ok, raw = pcall(readfile, KEY_FILE)
+	if ok and type(raw) == "string" then savedKey = raw:gsub("^%s+", ""):gsub("%s+$", "") end
+end
+local authorized = false
+if #savedKey > 0 then authorized = validate(savedKey) == true end
+if not authorized then
+	local lp = game:GetService("Players").LocalPlayer
+	local pg = lp and lp:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "MeitneriumKeyGate"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = pg
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.fromOffset(460, 210)
+		frame.Position = UDim2.new(0.5, -230, 0.5, -105)
+		frame.BackgroundColor3 = Color3.fromRGB(16, 10, 16)
+		frame.BorderSizePixel = 0
+		frame.Parent = gui
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, 0, 0, 36)
+		title.Text = "MEITNERIUM  -  " .. string.upper(SCRIPT_SLUG)
+		title.TextColor3 = Color3.fromRGB(255, 210, 210)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.GothamBold
+		title.TextSize = 18
+		title.Parent = frame
+		local msg = Instance.new("TextLabel")
+		msg.Size = UDim2.new(1, -24, 0, 34)
+		msg.Position = UDim2.fromOffset(12, 42)
+		msg.Text = "Key required. First device to use it gets locked."
+		msg.TextColor3 = Color3.fromRGB(230, 190, 190)
+		msg.BackgroundTransparency = 1
+		msg.Font = Enum.Font.Gotham
+		msg.TextSize = 12
+		msg.TextWrapped = true
+		msg.Parent = frame
+		local box = Instance.new("TextBox")
+		box.Size = UDim2.new(1, -24, 0, 38)
+		box.Position = UDim2.fromOffset(12, 86)
+		box.PlaceholderText = SCRIPT_SLUG .. " key"
+		box.Text = ""
+		box.ClearTextOnFocus = false
+		box.BackgroundColor3 = Color3.fromRGB(32, 20, 28)
+		box.TextColor3 = Color3.fromRGB(255, 240, 240)
+		box.BorderSizePixel = 0
+		box.Font = Enum.Font.Gotham
+		box.TextSize = 13
+		box.Parent = frame
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -24, 0, 38)
+		btn.Position = UDim2.fromOffset(12, 136)
+		btn.Text = "UNLOCK"
+		btn.BackgroundColor3 = Color3.fromRGB(180, 30, 45)
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.BorderSizePixel = 0
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 14
+		btn.Parent = frame
+		btn.MouseButton1Click:Connect(function()
+			local ok, err = validate(box.Text)
+			if ok then
+				if type(writefile) == "function" then pcall(writefile, KEY_FILE, box.Text) end
+				authorized = true
+				gui:Destroy()
+			else
+				msg.Text = err
+			end
+		end)
+	end
+end
+while not authorized do task.wait(0.25) end
 
 local function send(route)
   local ok, response = pcall(requestFn, {
