@@ -281,6 +281,10 @@ function sha256(value) {
 function makeKey() {
   return "RBX-" + crypto.randomBytes(18).toString("hex").toUpperCase();
 }
+function cleanPrefix(value) {
+  const p = String(value || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 16);
+  return p.length >= 2 ? p : null;
+}
 function safeEqual(a, b) {
   const aa = Buffer.from(String(a));
   const bb = Buffer.from(String(b));
@@ -1181,7 +1185,8 @@ app.post("/api/admin/keys", requireAdmin, async (req, res) => {
     if (!script.rowCount) return res.status(404).json({ error: "Selected script was not found." });
   }
 
-  const key = makeKey();
+  const customPrefix = cleanPrefix(req.body?.prefix);
+  const key = customPrefix ? customPrefix + "-" + crypto.randomBytes(18).toString("hex").toUpperCase() : makeKey();
   const expiresAt = new Date(Date.now() + hours * 3600000);
   const result = await pool.query(
     `INSERT INTO license_keys(key_hash,key_prefix,source,script_slug,expires_at,hwid_enabled)
