@@ -1207,3 +1207,13 @@ body{font-size:14px;line-height:1.65}
   .purchase-dialog-actions{flex-direction:column-reverse}
   .purchase-dialog-actions .button{width:100%}
 }
+
+
+/* Uploaded white brand mark: preserve contrast on the light winter header. */
+.brand-mark-img{
+  padding:5px!important;
+  border-radius:12px!important;
+  background:#101812!important;
+  object-fit:contain!important;
+  box-shadow:0 5px 14px rgba(16,24,18,.16)!important;
+}
