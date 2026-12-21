@@ -33,7 +33,7 @@ const APP_URL = process.env.APP_URL.replace(/\/+$/, "");
 const WORKINK_URL = process.env.WORKINK_URL;
 const REDSQUARE_API_KEY = String(process.env.REDSQUARE_API_KEY || "").trim();
 const LOOTLABS_API_KEY = String(process.env.LOOTLABS_API_KEY || "").trim();
-const LOOTLABS_TASKS = Math.max(1, Math.min(5, Math.floor(Number(process.env.LOOTLABS_TASKS || 3))));
+const LOOTLABS_TASKS = Math.max(3, Math.min(5, Math.floor(Number(process.env.LOOTLABS_TASKS || 3))));
 const LOOTLABS_TIER = Math.max(1, Math.min(4, Math.floor(Number(process.env.LOOTLABS_TIER || 3))));
 const LOOTLABS_ENCRYPTION_KEY = crypto.createHash("sha256")
   .update("meitnerium:lootlabs:key:v1:" + process.env.SESSION_SECRET).digest();
