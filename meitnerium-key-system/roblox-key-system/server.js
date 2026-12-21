@@ -422,7 +422,10 @@ function readCookie(req, name) {
   const prefix = name + "=";
   for (const part of String(req.headers.cookie || "").split(";")) {
     const item = part.trim();
-    if (item.startsWith(prefix)) return decodeURIComponent(item.slice(prefix.length));
+    if (item.startsWith(prefix)) {
+      try { return decodeURIComponent(item.slice(prefix.length)); }
+      catch { return ""; }
+    }
   }
   return "";
 }
