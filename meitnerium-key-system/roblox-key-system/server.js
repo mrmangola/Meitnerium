@@ -1472,12 +1472,16 @@ app.post("/api/lootlabs/checkout", publicLimiter, async (req, res) => {
       "UPDATE lootlabs_checkouts SET redsquare_link_id = $2 WHERE puid_hash = $1",
       [puidHash, String(created.id || "").slice(0, 80)]
     );
+    // Share the one-time checkout cookie across the apex and www hostnames.
+    // APP_URL is the canonical return host; stripping www lets the cookie reach both.
+    const checkoutCookieDomain = new URL(APP_URL).hostname.toLowerCase().replace(/^www\./, "");
     res.cookie("meitnerium.lootlabs", puid, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 30 * 60 * 1000,
-      path: "/"
+      path: "/",
+      domain: checkoutCookieDomain
     });
     res.set("Cache-Control", "no-store");
     return res.json({ url: protectedUrl.toString() });
@@ -1497,7 +1501,16 @@ app.post("/api/lootlabs/checkout", publicLimiter, async (req, res) => {
 app.get("/lootlabs/return", publicLimiter, async (req, res) => {
   const puid = String(req.query.puid || "").trim().toLowerCase();
   const cookiePuid = readCookie(req, "meitnerium.lootlabs").toLowerCase();
-  if (!/^[a-f0-9]{48}$/.test(puid) || !safeEqual(puid, cookiePuid) || req.query.RS_EvaluationDT) {
+  const validPuid = /^[a-f0-9]{48}$/.test(puid);
+  const matchingCookie = validPuid && safeEqual(puid, cookiePuid);
+  const redSquareFlagged = Object.prototype.hasOwnProperty.call(req.query, "RS_EvaluationDT");
+  if (!validPuid || !matchingCookie || redSquareFlagged) {
+    console.warn("LootLabs return preflight rejected:", {
+      validPuid,
+      matchingCookie,
+      redSquareFlagged,
+      host: req.hostname
+    });
     return res.status(403).type("text/plain").send("LootLabs checkpoint verification failed. Start a new checkout.");
   }
 
