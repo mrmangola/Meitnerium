@@ -13,7 +13,7 @@ Add these two secrets:
 
 Optional settings:
 
-- LOOTLABS_TASKS: integer 1–5 (default 3).
+- LOOTLABS_TASKS: integer 3–5 (default 3). Values below 3 are raised to 3 automatically.
 - LOOTLABS_TIER: integer 1–4 (default 3).
 
 Remove the old LOOTLABS_URL and LOOTLABS_POSTBACK_SECRET variables; this integration no longer sends users to a raw LootLabs URL or receives LootLabs postbacks directly.
