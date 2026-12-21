@@ -3,13 +3,12 @@ if (yearLabel) yearLabel.textContent = new Date().getFullYear();
 
 const getKeyButton = document.getElementById("get-key");
 const statusLine = document.getElementById("config-status");
+const lootLabsButton = document.getElementById("lootlabs-button");
 
 if (!getKeyButton || !statusLine) {
   console.error("[Meitnerium] Key page controls are missing. Refresh the page after the latest deployment.");
 } else {
   let workinkUrl = "";
-  const lootLabsButton = document.getElementById("lootlabs-button");
-
   async function loadPublicConfig() {
     const response = await fetch("/api/public/config", { cache: "no-store" });
     if (!response.ok) throw new Error(`Configuration request failed (${response.status}).`);
