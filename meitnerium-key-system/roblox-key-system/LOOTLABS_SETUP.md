@@ -1,31 +1,40 @@
-# LootLabs integration
+# LootLabs + RED-SQUARE integration
 
-LootLabs is an optional second key checkpoint. Existing Work.ink routes and WORKINK_URL remain unchanged.
+The website now creates a fresh RED-SQUARE protected URL for each LootLabs checkout. The unique PUID is placed in the protected destination URL and is matched against an HttpOnly browser cookie and the original visitor IP when RED-SQUARE returns the visitor.
+
+The existing Work.ink routes and WORKINK_URL setting are unchanged.
 
 ## EthioDeploy environment variables
 
-Set two additional variables:
+Add these two secrets:
 
-- LOOTLABS_URL: existing LootLabs short link, e.g. https://loot-link.com/s?EIDwzLtU
-- LOOTLABS_POSTBACK_SECRET: a new random secret of at least 32 characters. Generate locally; do not commit or share it.
+- REDSQUARE_API_KEY: the publisher API key from the RED-SQUARE dashboard (API Docs → Authentication).
+- LOOTLABS_API_KEY: the LootLabs API key from LootLabs Dashboard → Developers / API Access.
 
-LootLabs is shown on the homepage only when both variables are valid.
+Optional settings:
 
-## LootLabs panel
+- LOOTLABS_TASKS: integer 1–5 (default 3).
+- LOOTLABS_TIER: integer 1–4 (default 3).
 
-1. Edit the existing monetized link's Destination URL to https://www.meitnerium.site/lootlabs/return (use your APP_URL if different).
-2. Open LootLabs → Advanced → Postback and enable postback.
-3. Set the postback URL to:
+Remove the old LOOTLABS_URL and LOOTLABS_POSTBACK_SECRET variables; this integration no longer sends users to a raw LootLabs URL or receives LootLabs postbacks directly.
 
-   https://www.meitnerium.site/api/lootlabs/postback?secret=YOUR_SECRET&click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}
+## LootLabs postback
 
-4. Replace YOUR_SECRET with exactly the same value as LOOTLABS_POSTBACK_SECRET.
-5. Save the link and postback settings.
+In LootLabs → Advanced Dashboard → Postback, enable postback and use the RED-SQUARE v3 endpoint:
 
-LootLabs returns the per-checkout puid as click_id. The server verifies the shared secret, PUID, originating IP, checkout expiry, and provider unique_id before issuing a key.
+`https://kys.linkvertise.lol/api/backend-ll/postback?click_id={CLICK_ID}&ip={IP}&unique_id={UNIQUE_ID}`
 
-## Flow
+Keep the three placeholders exactly as shown. LootLabs sends its completion report to RED-SQUARE, not to Meitnerium.
 
-The homepage creates a random PUID per checkout, records the browser IP, and sets a short-lived HttpOnly cookie. The browser goes to the configured LootLabs link with puid attached. LootLabs postback confirms completion; the return page polls the server and displays the key. License keys remain hashed in license_keys; the temporary return copy is AES-256-GCM encrypted in the checkout row.
+## How it works
+
+1. The Meitnerium homepage creates a random 192-bit PUID for a visitor.
+2. The server calls RED-SQUARE `POST /api/v3/links` with the LootLabs API key and a unique destination URL containing that PUID.
+3. The browser is sent to the new protected `/DTOM/<id>` URL. API-generated RED-SQUARE links last 30 minutes, matching the checkout lifetime.
+4. RED-SQUARE runs the LootLabs task and its configured protections. Detected bypass attempts are blocked (`on_detection: "block"`).
+5. Only a redirect to the one-time destination, with the matching PUID cookie and original visitor IP, issues the key.
+6. The key is stored as a hash in `license_keys`; the temporary copy shown on the return page is AES-256-GCM encrypted in the checkout row.
+
+Do not use a manually generated static dashboard link as `LOOTLABS_URL`. The backend creates per-visitor protected links through the RED-SQUARE API.
 
 Existing Work.ink checkout and token verification are not changed.
