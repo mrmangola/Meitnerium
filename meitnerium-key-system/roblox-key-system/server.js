@@ -31,6 +31,20 @@ const PORT = Number(process.env.PORT || 3000);
 const DEFAULT_HOURS = Math.max(1, Math.min(8760, Number(process.env.DEFAULT_KEY_HOURS || 24)));
 const APP_URL = process.env.APP_URL.replace(/\/+$/, "");
 const WORKINK_URL = process.env.WORKINK_URL;
+const LOOTLABS_URL = String(process.env.LOOTLABS_URL || "").trim();
+const LOOTLABS_POSTBACK_SECRET = String(process.env.LOOTLABS_POSTBACK_SECRET || "");
+const LOOTLABS_ENCRYPTION_KEY = crypto.createHash("sha256").update("meitnerium:lootlabs:key:v1:" + process.env.SESSION_SECRET).digest();
+function isAllowedLootLabsLink(value) {
+  try {
+    const url = new URL(value), host = url.hostname.toLowerCase();
+    const allowed = host === "loot-link.com" || host.endsWith(".loot-link.com")
+      || host === "lootdest.org" || host.endsWith(".lootdest.org")
+      || host === "links.lootlabs.gg" || host.endsWith(".lootlabs.gg");
+    return url.protocol === "https:" && allowed && !url.username && !url.password;
+  } catch { return false; }
+}
+const LOOTLABS_ENABLED = Boolean(LOOTLABS_URL && isAllowedLootLabsLink(LOOTLABS_URL)
+  && LOOTLABS_POSTBACK_SECRET.length >= 32);
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 12);
@@ -398,6 +412,31 @@ function safeEqual(a, b) {
   const bb = Buffer.from(String(b));
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
+function normalizeIp(value) {
+  let ip = String(value || "").trim().toLowerCase();
+  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
+  if (ip.startsWith("[") && ip.endsWith("]")) ip = ip.slice(1, -1);
+  return ip;
+}
+function readCookie(req, name) {
+  const prefix = name + "=";
+  for (const part of String(req.headers.cookie || "").split(";")) {
+    const item = part.trim();
+    if (item.startsWith(prefix)) return decodeURIComponent(item.slice(prefix.length));
+  }
+  return "";
+}
+function encryptLootLabsKey(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", LOOTLABS_ENCRYPTION_KEY, iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return { key_ciphertext: encrypted.toString("base64"), key_iv: iv.toString("base64"), key_tag: cipher.getAuthTag().toString("base64") };
+}
+function decryptLootLabsKey(row) {
+  const decipher = crypto.createDecipheriv("aes-256-gcm", LOOTLABS_ENCRYPTION_KEY, Buffer.from(row.key_iv, "base64"));
+  decipher.setAuthTag(Buffer.from(row.key_tag, "base64"));
+  return Buffer.concat([decipher.update(Buffer.from(row.key_ciphertext, "base64")), decipher.final()]).toString("utf8");
+}
 function validScriptSlug(value) {
   const slug = String(value || "").trim().toLowerCase();
   const reserved = new Set(["admin", "api", "workink", "health", "loader.lua"]);
@@ -456,6 +495,20 @@ async function initDb() {
       use_count INTEGER NOT NULL DEFAULT 0,
       workink_token_hash TEXT UNIQUE
     );
+    CREATE TABLE IF NOT EXISTS lootlabs_checkouts (
+      puid_hash TEXT PRIMARY KEY,
+      client_ip TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'issued', 'expired')),
+      unique_id TEXT UNIQUE,
+      postback_ip TEXT,
+      license_key_id BIGINT REFERENCES license_keys(id) ON DELETE SET NULL,
+      key_ciphertext TEXT,
+      key_iv TEXT,
+      key_tag TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS lootlabs_checkouts_expiry_idx ON lootlabs_checkouts(expires_at);
     CREATE INDEX IF NOT EXISTS license_keys_created_idx ON license_keys(created_at DESC);
     CREATE INDEX IF NOT EXISTS license_keys_expiry_idx ON license_keys(expires_at);
     CREATE TABLE IF NOT EXISTS audit_events (
@@ -607,7 +660,12 @@ app.get("/admin/manager", (req, res) => {
 });
 
 app.get("/api/public/config", (_req, res) => {
-  res.json({ scriptName: "Roblox Luau Script", defaultHours: DEFAULT_HOURS, workinkConfigured: Boolean(WORKINK_URL) });
+  res.json({
+    scriptName: "Roblox Luau Script",
+    defaultHours: DEFAULT_HOURS,
+    workinkConfigured: Boolean(WORKINK_URL),
+    lootlabsConfigured: LOOTLABS_ENABLED
+  });
 });
 app.get("/api/public/workink-link", (_req, res) => res.json({ url: WORKINK_URL }));
 
@@ -1344,6 +1402,136 @@ app.delete("/api/admin/keys/:id", requireAdmin, async (req, res) => {
 app.get("/api/admin/events", requireAdmin, async (_req, res) => {
   const r = await pool.query("SELECT id,event_type,detail,created_at FROM audit_events ORDER BY created_at DESC LIMIT 30");
   res.json(r.rows);
+});
+
+// LootLabs checkout: one-time PUID bound to the originating IP and browser cookie.
+app.post("/api/lootlabs/checkout", publicLimiter, async (req, res) => {
+  if (!LOOTLABS_ENABLED) return res.status(503).json({ error: "LootLabs is not configured." });
+  const clientIp = normalizeIp(req.ip || req.socket.remoteAddress);
+  if (!clientIp) return res.status(400).json({ error: "Could not identify this connection." });
+  try {
+    const puid = crypto.randomBytes(24).toString("hex");
+    await pool.query(
+      "INSERT INTO lootlabs_checkouts(puid_hash, client_ip, expires_at) VALUES($1, $2, NOW() + INTERVAL '30 minutes')",
+      [sha256(puid), clientIp]
+    );
+    const destination = new URL(LOOTLABS_URL);
+    destination.searchParams.set("puid", puid);
+    res.cookie("meitnerium.lootlabs", puid, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production",
+      sameSite: "lax", maxAge: 30 * 60 * 1000, path: "/"
+    });
+    res.set("Cache-Control", "no-store");
+    return res.json({ url: destination.toString() });
+  } catch (error) {
+    console.error("LootLabs checkout failed:", error.message);
+    return res.status(500).json({ error: "Could not start LootLabs checkout." });
+  }
+});
+
+app.get("/lootlabs/return", (_req, res) => {
+  res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
+  return res.sendFile(path.join(__dirname, "public", "lootlabs-return.html"));
+});
+
+app.get("/api/lootlabs/status", publicLimiter, async (req, res) => {
+  const puid = readCookie(req, "meitnerium.lootlabs");
+  if (!/^[a-f0-9]{48}$/.test(puid)) return res.status(403).json({ status: "invalid" });
+  try {
+    const result = await pool.query(
+      "SELECT status, expires_at, key_ciphertext, key_iv, key_tag FROM lootlabs_checkouts WHERE puid_hash = $1 LIMIT 1",
+      [sha256(puid)]
+    );
+    if (!result.rowCount) return res.status(404).json({ status: "invalid" });
+    const row = result.rows[0];
+    if (new Date(row.expires_at).getTime() <= Date.now() && row.status === "pending") {
+      await pool.query("UPDATE lootlabs_checkouts SET status = 'expired' WHERE puid_hash = $1 AND status = 'pending'", [sha256(puid)]);
+      return res.json({ status: "expired" });
+    }
+    if (row.status === "expired") return res.json({ status: "expired" });
+    if (row.status !== "issued" || !row.key_ciphertext || !row.key_iv || !row.key_tag) {
+      return res.json({ status: "pending" });
+    }
+    res.set("Cache-Control", "no-store");
+    return res.json({ status: "issued", key: decryptLootLabsKey(row), expiresAt: row.expires_at });
+  } catch (error) {
+    console.error("LootLabs status failed:", error.message);
+    return res.status(500).json({ status: "error" });
+  }
+});
+
+// Configure LootLabs Advanced → Postback with this endpoint and the shared secret.
+app.get("/api/lootlabs/postback", async (req, res) => {
+  if (!LOOTLABS_ENABLED) return res.status(503).type("text/plain").send("Unavailable");
+  const suppliedSecret = String(req.query.secret || "");
+  if (!suppliedSecret || !safeEqual(suppliedSecret, LOOTLABS_POSTBACK_SECRET)) {
+    return res.status(403).type("text/plain").send("Forbidden");
+  }
+  const puid = String(req.query.click_id || "").trim().toLowerCase();
+  const callbackIp = normalizeIp(req.query.ip);
+  const uniqueId = String(req.query.unique_id || "").trim();
+  if (!/^[a-f0-9]{48}$/.test(puid) || !callbackIp || callbackIp.length > 64 || !uniqueId || uniqueId.length > 200) {
+    return res.status(400).type("text/plain").send("Invalid postback");
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query("SELECT * FROM lootlabs_checkouts WHERE puid_hash = $1 FOR UPDATE", [sha256(puid)]);
+    if (!found.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).type("text/plain").send("Unknown checkout");
+    }
+    const checkout = found.rows[0];
+    if (new Date(checkout.expires_at).getTime() <= Date.now()) {
+      if (checkout.status === "pending") {
+        await client.query("UPDATE lootlabs_checkouts SET status = 'expired' WHERE puid_hash = $1", [sha256(puid)]);
+      }
+      await client.query("COMMIT");
+      return res.status(410).type("text/plain").send("Checkout expired");
+    }
+    if (checkout.status === "issued") {
+      const same = checkout.unique_id === uniqueId && checkout.postback_ip === callbackIp;
+      await client.query("COMMIT");
+      return same ? res.status(200).type("text/plain").send("OK")
+        : res.status(409).type("text/plain").send("Already processed");
+    }
+    if (normalizeIp(checkout.client_ip) !== callbackIp) {
+      await client.query("INSERT INTO audit_events(event_type, detail) VALUES('lootlabs.rejected', 'Postback IP did not match checkout IP')");
+      await client.query("COMMIT");
+      return res.status(403).type("text/plain").send("IP mismatch");
+    }
+    const duplicate = await client.query("SELECT 1 FROM lootlabs_checkouts WHERE unique_id = $1 LIMIT 1", [uniqueId]);
+    if (duplicate.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(409).type("text/plain").send("Duplicate task");
+    }
+    const key = makeKey();
+    const expiresAt = new Date(Date.now() + DEFAULT_HOURS * 3600000);
+    const keyResult = await client.query(
+      "INSERT INTO license_keys(key_hash, key_prefix, source, expires_at) VALUES($1, $2, 'lootlabs', $3) RETURNING id",
+      [sha256(key), key.slice(0, 12), expiresAt]
+    );
+    const encrypted = encryptLootLabsKey(key);
+    await client.query(
+      `UPDATE lootlabs_checkouts SET status = 'issued', unique_id = $2, postback_ip = $3,
+       license_key_id = $4, key_ciphertext = $5, key_iv = $6, key_tag = $7 WHERE puid_hash = $1`,
+      [sha256(puid), uniqueId, callbackIp, keyResult.rows[0].id,
+       encrypted.key_ciphertext, encrypted.key_iv, encrypted.key_tag]
+    );
+    await client.query(
+      "INSERT INTO audit_events(event_type, detail) VALUES('lootlabs.key_issued', $1)",
+      [`LootLabs completion issued ${key.slice(0, 12)}`]
+    );
+    await client.query("COMMIT");
+    return res.status(200).type("text/plain").send("OK");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("LootLabs postback failed:", error.message);
+    if (error.code === "23505") return res.status(409).type("text/plain").send("Duplicate task");
+    return res.status(500).type("text/plain").send("Postback failed");
+  } finally {
+    client.release();
+  }
 });
 
 // Work.ink replaces {TOKEN} in the configured destination URL with its token.

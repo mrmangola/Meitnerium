@@ -8,25 +8,26 @@ if (!getKeyButton || !statusLine) {
   console.error("[Meitnerium] Key page controls are missing. Refresh the page after the latest deployment.");
 } else {
   let workinkUrl = "";
+  const lootLabsButton = document.getElementById("lootlabs-button");
 
   async function loadPublicConfig() {
     const response = await fetch("/api/public/config", { cache: "no-store" });
     if (!response.ok) throw new Error(`Configuration request failed (${response.status}).`);
-
     const config = await response.json();
-    if (config.workinkConfigured !== true) {
-      throw new Error("Work.ink is not configured right now. Please try again later.");
+    if (lootLabsButton) lootLabsButton.hidden = config.lootlabsConfigured !== true;
+    workinkUrl = "";
+    if (config.workinkConfigured === true) {
+      const linkResponse = await fetch("/api/public/workink-link", { cache: "no-store" });
+      if (!linkResponse.ok) throw new Error("Could not load the Work.ink checkpoint. Please try again.");
+      const link = await linkResponse.json();
+      if (typeof link.url !== "string" || !/^https:\/\//i.test(link.url)) {
+        throw new Error("The Work.ink checkpoint link is invalid. Please contact the site administrator.");
+      }
+      workinkUrl = link.url;
     }
-
-    const linkResponse = await fetch("/api/public/workink-link", { cache: "no-store" });
-    if (!linkResponse.ok) throw new Error("Could not load the Work.ink checkpoint. Please try again.");
-
-    const link = await linkResponse.json();
-    if (typeof link.url !== "string" || !/^https:\/\//i.test(link.url)) {
-      throw new Error("The Work.ink checkpoint link is invalid. Please contact the site administrator.");
+    if (config.workinkConfigured !== true && config.lootlabsConfigured !== true) {
+      throw new Error("No key checkpoint is configured right now. Please try again later.");
     }
-
-    workinkUrl = link.url;
     statusLine.textContent = `Default access duration: ${config.defaultHours || 24} hours`;
     statusLine.classList.remove("bad");
     statusLine.classList.add("good");
@@ -62,6 +63,33 @@ if (!getKeyButton || !statusLine) {
   });
 }
 
+
+  if (lootLabsButton) {
+    lootLabsButton.addEventListener("click", async () => {
+      if (lootLabsButton.disabled) return;
+      const originalText = lootLabsButton.textContent;
+      lootLabsButton.disabled = true;
+      lootLabsButton.textContent = "Preparing LootLabs...";
+      statusLine.textContent = "Creating a protected checkpoint...";
+      statusLine.classList.remove("bad", "good");
+      try {
+        const response = await fetch("/api/lootlabs/checkout", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: "{}", cache: "no-store"
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || typeof data.url !== "string" || !/^https:\/\//i.test(data.url)) {
+          throw new Error(data.error || "Could not start LootLabs. Please try again.");
+        }
+        window.location.assign(data.url);
+      } catch (error) {
+        statusLine.textContent = error.message || "Could not open LootLabs. Please try again.";
+        statusLine.classList.remove("good"); statusLine.classList.add("bad");
+      } finally {
+        lootLabsButton.disabled = false; lootLabsButton.textContent = originalText;
+      }
+    });
+  }
 
 // Purchase flow: show instructions first; open Discord only from the dialog.
 const purchaseDialog = document.getElementById("purchase-dialog");
