@@ -1217,3 +1217,89 @@ body{font-size:14px;line-height:1.65}
   object-fit:contain!important;
   box-shadow:0 5px 14px rgba(16,24,18,.16)!important;
 }
+
+
+/* Meitnerium Black Edition — final monochrome theme */
+:root{
+  color-scheme:dark!important;
+  --winter-ink:#ededed;
+  --winter-muted:#898989;
+  --winter-green:#d4d4d4;
+  --winter-green-soft:#1b1b1b;
+  --winter-red:#bdbdbd;
+  --winter-shadow-soft:0 14px 42px #0008;
+  --bg:#080808;--panel:#111;--line:#292929;
+  --muted:#898989;--text:#ededed;--accent:#eee;--accent2:#aaa;
+}
+html,body,body.admin-body{
+  color-scheme:dark!important;color:#ededed!important;
+  background:#080808!important;background-image:none!important;
+}
+body{font-family:"Manrope",sans-serif!important}
+body::before,body::after{background:none!important}
+.christmas-lights,.christmas-snow,.holiday-label,.christmas-kicker{display:none!important}
+.topbar,body>.topbar,body>nav.topbar,body.admin-body>nav.topbar{
+  color:#eee!important;background:#090909!important;background-image:none!important;
+  border:0!important;border-bottom:1px solid #242424!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.brand,.brand-sub,.nav-admin,.nav-admin span{color:#eee!important}
+.brand-sub{color:#777!important}
+.brand-mark-img{background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important;filter:none!important}
+.hero,.site-content,.admin-shell,footer{color:#ededed!important}
+.hero h1,.dash-heading h1,.login-panel h1,.site-section-heading h2,.site-faq-intro h2,
+.panel h2,.value-card h3,.site-bottom-cta strong,.discord-contact h3{color:#eee!important}
+.hero h1 span,.dash-heading h1 span,.login-panel h1 span,.site-section-heading h2 span{
+  background:none!important;color:#eee!important;-webkit-text-fill-color:#eee!important;
+}
+.eyebrow,.site-section-heading .eyebrow{color:#aaa!important}
+.lead,.muted,.site-section-heading>p,.site-faq-intro p,.site-faq-list details p,
+.value-card p,.discord-contact p,.pricing-detail,.pricing-duration,footer{color:#888!important}
+.panel,.stat-card,.value-card,.pricing-card,.pricing-card-featured,.site-bottom-cta,
+.discord-contact,.payment-methods,.payment-method,.result-panel,.purchase-dialog{
+  color:#ededed!important;background:#111!important;background-image:none!important;
+  border:1px solid #292929!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.value-card,.pricing-card{border-radius:13px!important}
+.value-card-mark,.value-card-number,.pricing-robux{color:#ccc!important}
+.site-faq-list,.site-faq-list details{border-color:#292929!important}
+.site-faq-list summary{color:#ddd!important}
+.site-faq-list summary::after{color:#aaa!important}
+.site-bottom-cta strong,.discord-contact h3{color:#eee!important}
+.button.primary,.pricing-card .button.primary{
+  color:#080808!important;background:#eee!important;border:1px solid #eee!important;
+  box-shadow:none!important;
+}
+.button.primary:hover{background:#d0d0d0!important;transform:translateY(-1px)}
+.button.ghost,.pricing-card .button.ghost,.button.secondary{
+  color:#ddd!important;background:#171717!important;border:1px solid #333!important;
+}
+.button.ghost:hover,.pricing-card .button.ghost:hover{background:#222!important}
+.lock-icon,.step-number,.value-card-mark,.provider-mark-workink{
+  color:#ddd!important;background:#191919!important;border:1px solid #333!important;
+}
+.step,.loader-release,.manager-release{border-color:#292929!important}
+.login-panel input,.create-panel select,.search-wrap input,.manager-field input,
+.manager-field textarea,.loader-version-label input,.loader-source-label textarea{
+  color:#eee!important;background:#090909!important;border:1px solid #333!important;
+}
+.login-panel input:focus,.create-panel select:focus,.search-wrap input:focus,
+.manager-field input:focus,.manager-field textarea:focus{border-color:#888!important;box-shadow:none!important}
+.new-key-box,.loader-install{background:#151515!important;border:1px dashed #555!important}
+.new-key-box code,td code,.manager-command code{color:#eee!important}
+th{color:#888!important;border-color:#333!important}
+td{color:#ccc!important;border-color:#242424!important}
+.actions button{color:#ddd!important;background:#171717!important;border-color:#333!important}
+.pill.active,.pill.expired,.pill.revoked{color:#ccc!important;background:#222!important}
+.text-link{color:#ddd!important}
+.site-section-heading h2 span{-webkit-text-fill-color:#eee!important}
+.pricing-card-featured::before{background:#ddd!important;color:#080808!important;box-shadow:none!important}
+.purchase-dialog{border-color:#333!important}
+.purchase-dialog-close{color:#eee!important;background:#171717!important;border-color:#333!important}
+.purchase-selected-plan{color:#ddd!important;background:#191919!important;border-color:#333!important}
+.payment-method{color:#ddd!important;background:#171717!important;border-color:#333!important}
+.provider-panel .provider-choice{color:#eee!important;background:#171717!important;border:1px solid #333!important}
+.provider-panel .button.ghost{color:#ddd!important}
+.toast{color:#eee!important;background:#171717!important;border-color:#333!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
