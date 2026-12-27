@@ -1528,3 +1528,44 @@ td{color:rgba(255,255,255,.82)!important;border-color:rgba(255,255,255,.09)!impo
 }
 @media(max-width:600px){.back-to-top{right:16px;bottom:16px;width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.reveal-on-scroll{opacity:1;transform:none;transition:none}.value-card:hover,.pricing-card:hover,.stat-card:hover{transform:none}}
+
+
+/* Contrast + FAQ containment fixes */
+.button:hover,.button:focus-visible,
+button:hover,button:focus-visible,
+a.button:hover,a.button:focus-visible{
+  color:#000!important;
+}
+.button:hover *,button:hover *,a.button:hover *{color:inherit!important}
+.button.primary,.button.primary *{color:#000!important}
+.button.ghost:hover,.button.secondary:hover,
+.pricing-card .button.ghost:hover{color:#000!important;background:#fff!important}
+.pricing-card-featured::before{color:#000!important}
+.pricing-card-featured .button,
+.pricing-card-featured .button *{text-shadow:none!important}
+.site-faq-list{
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  overflow:hidden;border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:14px;padding:0 16px;
+}
+.site-faq-list details{
+  display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:0!important;padding:17px 2px!important;
+  border:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;
+  border-radius:0!important;overflow-wrap:anywhere;
+}
+.site-faq-list details:last-child{border-bottom:0!important}
+.site-faq-list details[open]{
+  margin:0!important;padding:17px 2px!important;
+  background:rgba(255,255,255,.045)!important;border-radius:8px!important;
+}
+.site-faq-list summary{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  width:100%;min-width:0;box-sizing:border-box;color:#fff!important;
+  cursor:pointer;list-style:none;
+}
+.site-faq-list summary::after{flex:0 0 auto;color:#fff!important}
+.site-faq-list details p{
+  max-width:100%;margin:11px 0 0!important;padding-right:4px;
+  color:rgba(255,255,255,.72)!important;overflow-wrap:anywhere;
+}
