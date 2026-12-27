@@ -112,3 +112,67 @@ if (purchaseDialog && typeof purchaseDialog.showModal === "function") {
     if (event.target === purchaseDialog) closePurchaseDialog();
   });
 }
+
+
+// Lightweight UI interactions (presentation only; key and purchase flows are unchanged).
+(() => {
+  const progress = document.createElement("div");
+  progress.className = "site-progress";
+  progress.setAttribute("aria-hidden", "true");
+  document.body.appendChild(progress);
+
+  const topButton = document.createElement("button");
+  topButton.className = "back-to-top";
+  topButton.type = "button";
+  topButton.setAttribute("aria-label", "Back to top");
+  topButton.textContent = "↑";
+  document.body.appendChild(topButton);
+  topButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  let scheduled = false;
+  const updateScrollUI = () => {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+    progress.style.width = (ratio * 100) + "%";
+    topButton.classList.toggle("is-visible", window.scrollY > 420);
+    scheduled = false;
+  };
+  window.addEventListener("scroll", () => {
+    if (!scheduled) {
+      scheduled = true;
+      window.requestAnimationFrame(updateScrollUI);
+    }
+  }, { passive: true });
+  updateScrollUI();
+
+  const revealTargets = document.querySelectorAll(
+    ".site-section-heading,.value-card,.pricing-card,.payment-methods,.discord-contact,.site-lower-grid,.site-bottom-cta,.site-faq-list details"
+  );
+  revealTargets.forEach((element, index) => {
+    element.classList.add("reveal-on-scroll");
+    element.style.transitionDelay = (index % 5) * 65 + "ms";
+  });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-revealed");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+    revealTargets.forEach(element => observer.observe(element));
+  } else {
+    revealTargets.forEach(element => element.classList.add("is-revealed"));
+  }
+
+  document.querySelectorAll(".site-faq-list details").forEach(item => {
+    item.addEventListener("toggle", () => {
+      if (!item.open) return;
+      document.querySelectorAll(".site-faq-list details").forEach(other => {
+        if (other !== item) other.open = false;
+      });
+    });
+  });
+})();
