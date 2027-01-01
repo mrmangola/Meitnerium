@@ -649,7 +649,7 @@ app.get("/health", async (_req, res) => {
   try { await pool.query("SELECT 1"); res.json({ ok: true }); }
   catch { res.status(503).json({ ok: false }); }
 });
-app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
+app.get("/admin", (req, res) => {\n  if (!req.session || req.session.admin !== true) return res.sendFile(path.join(__dirname, "public", "admin.html"));\n  res.set("Cache-Control", "no-store");\n  return res.sendFile(path.join(__dirname, "public", "admin.html"));\n});\napp.get("/download", (_req, res) => res.sendFile(path.join(__dirname, "public", "download.html")));\napp.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
 app.get("/admin/manager", (req, res) => {
   if (!req.session || req.session.admin !== true) return res.redirect("/admin");
