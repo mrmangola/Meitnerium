@@ -23,3 +23,5 @@ services:
         sync: false
       - key: DEFAULT_KEY_HOURS
         value: "24"
+      - key: BACKEND_URL
+        sync: false

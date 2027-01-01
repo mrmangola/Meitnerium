@@ -1,6 +1,8 @@
 require("dotenv").config();
 
 const crypto = require("crypto");
+const http = require("http");
+const https = require("https");
 const path = require("path");
 const express = require("express");
 const session = require("express-session");
@@ -1703,6 +1705,39 @@ app.post("/api/keys/validate", publicLimiter, async (req, res) => {
   }
   await pool.query("UPDATE license_keys SET last_used_at=NOW(), use_count=use_count+1 WHERE id=$1", [row.id]);
   res.json({ valid: true, expiresAt: row.expires_at, hwidEnabled: row.hwid_enabled, scriptSlug: row.script_slug || null });
+});
+
+// Forward unmatched /api/* requests to the separate ASP.NET Core backend.
+// BACKEND_URL is a server-side env var (never exposed to clients).
+app.use("/api", (req, res) => {
+  const target = process.env.BACKEND_URL;
+  if (!target) return res.status(503).json({ error: "API backend not configured.", code: "backend_unavailable" });
+  let u;
+  try { u = new URL(req.originalUrl, target.replace(/\/+$/, "") + "/"); }
+  catch { return res.status(502).json({ error: "Bad backend URL.", code: "backend_error" }); }
+  const lib = u.protocol === "https:" ? https : http;
+  const headers = {
+    "Accept": "application/json",
+    "X-Forwarded-For": req.ip || req.socket.remoteAddress || "unknown",
+    "X-Client-Version": req.headers["x-client-version"] || ""
+  };
+  if (req.headers.authorization) headers["Authorization"] = req.headers.authorization;
+  if (req.headers["content-type"]) headers["Content-Type"] = req.headers["content-type"];
+  const upstream = lib.request({
+    protocol: u.protocol, hostname: u.hostname, port: u.port || (u.protocol === "https:" ? 443 : 80),
+    path: u.pathname + u.search, method: req.method, headers, timeout: 15000
+  }, (up) => {
+    res.status(up.statusCode || 502);
+    const ct = up.headers["content-type"];
+    if (ct) res.set("Content-Type", ct);
+    res.set("Cache-Control", "no-store");
+    up.pipe(res);
+  });
+  upstream.on("timeout", () => upstream.destroy(new Error("Backend timeout")));
+  upstream.on("error", () => {
+    if (!res.headersSent) res.status(502).json({ error: "API backend unavailable.", code: "backend_unavailable" });
+  });
+  req.pipe(upstream);
 });
 
 app.get("*", (req, res, next) => {
