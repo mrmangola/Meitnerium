@@ -656,6 +656,11 @@ app.get("/admin", (req, res) => {
 app.get("/download", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "download.html"));
 });
+// Silent startup update check; never cached by CDN or the client.
+app.get("/download/manifest.json", (_req, res) => {
+  res.set({ "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" });
+  res.sendFile(path.join(__dirname, "public", "download", "manifest.json"));
+});
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
 
 app.get("/admin/manager", (req, res) => {
