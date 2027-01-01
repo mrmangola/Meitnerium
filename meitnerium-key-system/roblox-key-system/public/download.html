@@ -12,7 +12,7 @@
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#050505;color:#f5f5f5;font-family:Manrope,sans-serif;display:flex;flex-direction:column}
     nav{height:82px;max-width:1100px;width:100%;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between}
     nav a{color:#aaa;text-decoration:none;font-size:12px;letter-spacing:.12em}
-    .brand{color:#f5f5f5;font:800 14px Sora,sans-serif;letter-spacing:.16em}
+    .brand{display:flex;align-items:center;gap:11px;color:#f5f5f5;font:800 14px Sora,sans-serif;letter-spacing:.16em}.brand img{width:34px;height:34px;object-fit:contain}
     main{flex:1;display:grid;place-items:center;padding:60px 24px}
     .panel{width:min(100%,560px);padding:54px 44px;border:1px solid #242424;background:linear-gradient(145deg,#101010,#080808);text-align:center}
     .eyebrow{font-size:10px;font-weight:800;letter-spacing:.24em;color:#888}
@@ -25,7 +25,7 @@
   </style>
 </head>
 <body>
-  <nav><a class="brand" href="/">MEITNERIUM</a><a href="/">BACK TO HOME</a></nav>
+  <nav><a class="brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a><a href="/">BACK TO HOME</a></nav>
   <main><section class="panel">
     <span class="eyebrow">OFFICIAL RELEASE</span>
     <h1>Download Meitnerium.</h1>
