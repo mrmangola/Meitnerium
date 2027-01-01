@@ -1,137 +1,52 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000"><title>Meitnerium — Get Key</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050505">
+  <meta name="description" content="Meitnerium executor — official downloads and updates.">
+  <title>Meitnerium — Executor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=monochrome-glass-interactive-2">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body{background:#050505;color:#f5f5f5;font-family:Manrope,sans-serif}
+    .executor-nav{height:82px;max-width:1160px;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between}
+    .executor-brand{display:flex;align-items:center;gap:12px;text-decoration:none;font:800 15px Sora,sans-serif;letter-spacing:.16em}
+    .executor-brand img{width:34px;height:34px;object-fit:contain}
+    .executor-nav a:last-child{font-size:13px;color:#aaa;text-decoration:none}
+    .executor-hero{min-height:calc(100vh - 150px);max-width:1160px;margin:auto;padding:90px 28px 110px;display:flex;align-items:center}
+    .executor-copy{max-width:720px}
+    .executor-kicker{font-size:11px;letter-spacing:.24em;color:#888;font-weight:800}
+    .executor-copy h1{font:700 clamp(48px,8vw,88px)/1.04 Sora,sans-serif;letter-spacing:-.075em;margin:24px 0}
+    .executor-copy h1 span{color:#777}
+    .executor-copy p{max-width:570px;color:#999;line-height:1.9;font-size:15px}
+    .executor-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+    .executor-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:1px solid #eee;background:#f5f5f5;color:#050505;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.08em;transition:.2s}
+    .executor-button:hover{background:#fff;transform:translateY(-2px)}
+    .executor-button.secondary{background:transparent;color:#eee;border-color:#333}
+    .executor-footer{max-width:1160px;margin:auto;padding:24px 28px;border-top:1px solid #1d1d1d;display:flex;justify-content:space-between;gap:12px;color:#666;font-size:10px;letter-spacing:.12em}
+    @media(max-width:600px){.executor-hero{padding-top:60px}.executor-footer{flex-direction:column}}
+  </style>
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <div class="christmas-lights" aria-hidden="true"></div>
-  <div class="christmas-snow" aria-hidden="true">
-    <span>❄</span><span>✦</span><span>❄</span><span>❅</span><span>❄</span><span>✦</span>
-    <span>❅</span><span>❄</span><span>✦</span><span>❄</span><span>❅</span><span>❄</span>
-    <span>✦</span><span>❅</span><span>❄</span><span>✦</span>
-  </div>
-  <nav class="topbar"><a class="brand" href="/"><img class="brand-mark-img" src="/meitnerium-mark.svg" alt="Meitnerium logo"><span>MEITNERIUM<span class="brand-sub">KEY SYSTEM</span></span></a><span class="season-pill">WINTER EDITION · 2026</span></nav>
-  <main class="hero">
-    <div class="hero-copy"><span class="winter-kicker christmas-kicker">MERRY CHRISTMAS · MEITNERIUM</span><br><br><span class="eyebrow"><i class="live-dot"></i> LICENSE GATEWAY</span>
-      <h1>Access your<br><span>next advantage.</span></h1>
-      <p class="lead">Your secure access point for the Meitnerium Roblox script. Choose an available checkpoint and receive your personal access key after server-side verification.</p>
-      <div class="feature-row"><span><b>01</b> Verified access</span><span><b>02</b> Simple checkpoint</span><span><b>03</b> Secure validation</span></div>
-    </div>
-    <section class="panel get-panel">
-      <div class="panel-top"><div><span class="eyebrow">GET STARTED</span><h2>Get your key</h2></div><span class="lock-icon">⌑</span></div>
-      <p class="muted">Choose Work.ink or LootLabs. Your key is issued only after the selected provider confirms completion.</p>
-      <div class="step"><span class="step-number">1</span><div><strong>Open Work.ink</strong><small>Complete the Work.ink checkpoint steps.</small></div><span class="step-state">REQUIRED</span></div>
-      <div class="step"><span class="step-number">2</span><div><strong>Verify completion</strong><small>Your completion is verified securely.</small></div><span class="step-state">AUTO</span></div>
-      <div class="step"><span class="step-number">3</span><div><strong>Receive your key</strong><small>Copy your key and use it in your script.</small></div><span class="step-state">READY</span></div>
-      <button class="button primary full" id="get-key" type="button">Continue with Work.ink</button>
-      <button class="button ghost full" id="lootlabs-button" type="button" hidden style="margin-top:10px">Continue with LootLabs</button>
-      <div class="secure-note"><span>◆</span> Keys are verified by our server. Never share your key.</div>
-      <p class="status-line" id="config-status">Checking configuration…</p>
+  <nav class="executor-nav">
+    <a class="executor-brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a>
+    <a href="/download">DOWNLOAD</a>
+  </nav>
+  <main class="executor-hero">
+    <section class="executor-copy">
+      <span class="executor-kicker">MEITNERIUM · EXECUTOR</span>
+      <h1>Built for<br><span>execution.</span></h1>
+      <p>A new home for Meitnerium. Explore the executor, access the latest download page, and stay ready for upcoming releases.</p>
+      <div class="executor-actions">
+        <a class="executor-button" href="/download">DOWNLOAD MEITNERIUM ↗</a>
+        <a class="executor-button secondary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">COMMUNITY</a>
+      </div>
     </section>
   </main>
-  <section class="site-content" id="how-it-works" aria-label="About Meitnerium access">
-    <div class="site-section-heading">
-      <span class="eyebrow">THE MEITNERIUM FLOW</span>
-      <h2>Simple steps. <span>Clear access.</span></h2>
-      <p>No guessing which route to take. Choose an available checkpoint, let the server verify it, then keep your personal key somewhere safe.</p>
-    </div>
-    <div class="value-grid">
-      <article class="value-card">
-        <div class="value-card-top"><span class="value-card-number">01 / CHOICE</span><span class="value-card-mark">↗</span></div>
-        <h3>Choose your route</h3>
-        <p>Continue through Work.ink. Once the checkpoint is verified, the same Meitnerium key service issues your key.</p>
-      </article>
-      <article class="value-card">
-        <div class="value-card-top"><span class="value-card-number">02 / CHECK</span><span class="value-card-mark">✓</span></div>
-        <h3>Verified by the server</h3>
-        <p>Your checkpoint completion is checked by the key service before an access key is issued.</p>
-      </article>
-      <article class="value-card">
-        <div class="value-card-top"><span class="value-card-number">03 / ACCESS</span><span class="value-card-mark">✳</span></div>
-        <h3>Keep your key safe</h3>
-        <p>Copy your key when it appears and keep it private. Your script uses it to validate access.</p>
-      </article>
-    </div>
-
-
-    <section class="pricing-section" id="paid-script" aria-label="Paid Meitnerium script plans">
-      <div class="site-section-heading pricing-heading">
-        <span class="holiday-label">✦ HOLIDAY SEASON ✦</span>
-        <span class="eyebrow">PREMIUM ACCESS</span>
-        <h2>Meitnerium <span>paid script.</span></h2>
-        <p>Choose a plan, then press Purchase to arrange your order with the Meitnerium team.</p>
-      </div>
-      <div class="pricing-grid">
-        <article class="pricing-card"><span class="pricing-duration">1 DAY</span><strong class="pricing-price">$1.99</strong><span class="pricing-robux">or R$280</span><span class="pricing-detail">24-hour access</span><button class="button ghost" type="button" data-purchase-plan="1 DAY" data-purchase-price="$1.99" data-purchase-robux="R$280">Purchase ↗</button></article>
-        <article class="pricing-card"><span class="pricing-duration">7 DAYS</span><strong class="pricing-price">$4.99</strong><span class="pricing-robux">or R$700</span><span class="pricing-detail">7-day access</span><button class="button ghost" type="button" data-purchase-plan="7 DAYS" data-purchase-price="$4.99" data-purchase-robux="R$700">Purchase ↗</button></article>
-        <article class="pricing-card"><span class="pricing-duration">14 DAYS</span><strong class="pricing-price">$7.99</strong><span class="pricing-robux">or R$1,120</span><span class="pricing-detail">14-day access</span><button class="button ghost" type="button" data-purchase-plan="14 DAYS" data-purchase-price="$7.99" data-purchase-robux="R$1,120">Purchase ↗</button></article>
-        <article class="pricing-card pricing-card-featured"><span class="pricing-duration">1 MONTH</span><strong class="pricing-price">$14.99</strong><span class="pricing-robux">or R$2,100</span><span class="pricing-detail">30-day access</span><button class="button primary" type="button" data-purchase-plan="1 MONTH" data-purchase-price="$14.99" data-purchase-robux="R$2,100">Purchase ↗</button></article>
-        <article class="pricing-card"><span class="pricing-duration">LIFETIME</span><strong class="pricing-price">$19.99</strong><span class="pricing-robux">or R$2,800</span><span class="pricing-detail">Permanent access</span><button class="button ghost" type="button" data-purchase-plan="LIFETIME" data-purchase-price="$19.99" data-purchase-robux="R$2,800">Purchase ↗</button></article>
-      </div>
-      <div class="payment-methods" aria-label="Accepted payment methods">
-        <span class="payment-methods-label">ACCEPTED PAYMENT METHODS</span>
-        <span class="payment-method">PayPal</span>
-        <span class="payment-method">Cryptocurrency</span>
-        <span class="payment-method">Robux</span>
-      </div>
-      <div class="discord-contact" id="contact">
-        <div><span class="eyebrow">NEED HELP OR WANT TO BUY?</span><h3>Contact us on Discord.</h3><p>Questions, support, or premium access — reach the Meitnerium team in our Discord server.</p></div>
-        <a class="button primary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Join Meitnerium Discord ↗</a>
-      </div>
-    </section>
-
-    <div class="site-lower-grid" id="faq">
-      <div class="site-faq-intro">
-        <span class="eyebrow">GOOD TO KNOW</span>
-        <h2>A few things worth knowing.</h2>
-        <p>Quick answers for the most common questions about getting and using your Meitnerium key.</p>
-      </div>
-      <div class="site-faq-list">
-        <details>
-          <summary>How does key verification work?</summary>
-          <p>Complete a configured Work.ink or LootLabs checkpoint. The key service verifies completion with the provider before issuing your personal access key.</p>
-        </details>
-        <details>
-          <summary>Why is the Get key button unavailable?</summary>
-          <p>At least one checkpoint provider must be configured in the key system. When a provider is unavailable, the page hides it instead of sending you to a broken checkpoint.</p>
-        </details>
-        <details>
-          <summary>How long does my key last?</summary>
-          <p>The current default access duration is shown below the Get your key button. The key service applies the configured duration when issuing a key.</p>
-        </details>
-        <details>
-          <summary>Can I share my key?</summary>
-          <p>Keep your key private. Some licenses may have a device lock, which means the key is tied to the device ID used when it is first activated.</p>
-        </details>
-      </div>
-    </div>
-
-    <div class="site-bottom-cta">
-      <div><strong>Ready to get started?</strong><p>Your key setup is one click away.</p></div>
-      <a class="button primary" href="#get-key">Open key setup <span aria-hidden="true">↗</span></a>
-    </div>
-  </section>
-
-  <dialog class="purchase-dialog" id="purchase-dialog" aria-labelledby="purchase-dialog-title" aria-describedby="purchase-dialog-description">
-    <div class="purchase-dialog-shell">
-      <button class="purchase-dialog-close" id="purchase-dialog-close" type="button" aria-label="Close purchase message">×</button>
-      <span class="eyebrow">MEITNERIUM PURCHASE</span>
-      <h2 id="purchase-dialog-title">One quick step before checkout.</h2>
-      <p id="purchase-dialog-description">Please open a ticket in our Discord server to complete your purchase. Tell our staff which plan and payment method you prefer, and our team will assist you as soon as possible.</p>
-      <p class="purchase-selected-plan" id="purchase-selected-plan" hidden></p>
-      <p class="purchase-payment-note">Available methods: PayPal, cryptocurrency, and Robux.</p>
-      <div class="purchase-dialog-actions">
-        <button class="button ghost" id="purchase-dialog-cancel" type="button">Maybe later</button>
-        <a class="button primary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">Open Discord ticket ↗</a>
-      </div>
-      <span class="purchase-dialog-footnote">Discord opens in a new tab. This page will stay open.</span>
-    </div>
-  </dialog>
-  <footer><span>© <span id="year"></span> MEITNERIUM</span><span>ROBLOX LUAU · LICENSE SERVICE</span></footer>
-  <script src="/app.js?v=lootlabs-postback-1" defer></script>
-</body></html>
+  <footer class="executor-footer"><span>© <span id="year"></span> MEITNERIUM</span><span>EXECUTOR · OFFICIAL WEBSITE</span></footer>
+  <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
+</body>
+</html>
