@@ -14,3 +14,5 @@ Server-side environment variables (set encrypted in EthioDeploy):
 
 Run tests: `npm test`. The separate ASP.NET Core backend with the same API
 contract lives in `mrmangola/Meitnerium-API`.
+
+Current release: v3.0.4 (SHA-256 c693d29176aa74a2c43b5ae34e46ef6cd11dc31518425c44acc4dfcef91c0e87).
