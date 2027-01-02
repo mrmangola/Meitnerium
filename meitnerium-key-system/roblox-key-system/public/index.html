@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#050505">
-  <meta name="description" content="Meitnerium V0.0.1 — protected Windows executor with silent signed auto-updates and server-side authorization.">
+  <meta name="description" content="Meitnerium V0.0.1 — clean, focused Windows executor.">
   <title>Meitnerium — Executor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,6 @@
       <a class="brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a>
       <div class="nav-links">
         <a href="/#features">FEATURES</a>
-        <a href="/#how">HOW IT WORKS</a>
         <a href="/download" class="active">DOWNLOAD</a>
       </div>
     </nav>
@@ -26,10 +25,9 @@
       <div>
         <span class="kicker">OFFICIAL RELEASE &nbsp;·&nbsp; V0.0.1</span>
         <h1>Built for<br><span>execution.</span></h1>
-        <p class="lead">Meitnerium is a protected Windows executor built around a minimal interface, server-verified updates, and clean runtime files. Nothing unnecessary is installed, and every release is checked before it reaches your PC.</p>
+        <p class="lead">Meitnerium is a clean, focused Windows executor designed to stay out of your way and keep itself up to date.</p>
         <div class="actions">
           <a class="btn" href="/download">DOWNLOAD V0.0.1 ↓</a>
-          <a class="btn ghost" href="/#how">EXPLORE ARCHITECTURE</a>
         </div>
         <div class="quote">Unlock your next advantage.<small>BUILT TO MOVE BEYOND THE ORDINARY</small></div>
       </div>
@@ -41,64 +39,10 @@
       </aside>
     </section>
 
-    <section class="grid reveal" id="features">
-      <article class="card"><span class="num">01 / PROTECTION</span><h3>Encrypted runtime</h3><p>UI, native helper, payload and dependencies ship in authenticated encrypted archives — decoded only into short-lived temp folders and wiped after use.</p></article>
-      <article class="card"><span class="num">02 / UPDATES</span><h3>Signed &amp; silent</h3><p>On launch, a signed manifest is verified with an embedded public key. Updates apply automatically on next clean launch and remove obsolete files.</p></article>
-      <article class="card"><span class="num">03 / CONTROL</span><h3>Server-side rules</h3><p>Accounts, sessions, permissions, settings and licensing are decided by the server. The client never decides its own authorization.</p></article>
-    </section>
-
-    <section class="section reveal" id="how">
-      <div class="section-title"><h2>Inside the release.</h2><small>INTERACTIVE OVERVIEW</small></div>
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" data-panel="p-update" aria-selected="true">AUTO UPDATE</button>
-        <button class="tab" role="tab" data-panel="p-security" aria-selected="false">SECURITY</button>
-        <button class="tab" role="tab" data-panel="p-clean" aria-selected="false">CLEAN INSTALL</button>
-        <button class="tab" role="tab" data-panel="p-support" aria-selected="false">REQUIREMENTS</button>
-      </div>
-      <div class="tab-panel open" id="p-update" role="tabpanel">
-        <h3>Always current, never interrupted.</h3>
-        <p>Every launch silently asks the update server for the signed release manifest. If a newer build exists, the package is downloaded, its SHA-256 is pinned against the manifest, and files are staged for the next clean launch.</p>
-        <ul>
-          <li>Updates defer automatically while attached to a game session.</li>
-          <li>RSA-PSS SHA-256 signed manifest verified with an embedded public key.</li>
-          <li>Obsolete files from older versions are pruned; user scripts and settings are kept.</li>
-        </ul>
-      </div>
-      <div class="tab-panel" id="p-security" role="tabpanel">
-        <h3>Protected by design.</h3>
-        <p>Private signing keys, database credentials and business rules live on the server only. The distributed host is stripped, LTO-compiled, and ships no readable source, plaintext helper, or secrets.</p>
-        <ul>
-          <li>Salted, SHA-256-authenticated encrypted runtime archives.</li>
-          <li>Short-lived access tokens with rotating refresh tokens on the server.</li>
-          <li>No hardcoded passwords, API keys, or private keys in distributed files.</li>
-        </ul>
-      </div>
-      <div class="tab-panel" id="p-clean" role="tabpanel">
-        <h3>Only what it needs.</h3>
-        <p>The installer and updater enforce a strict file allowlist, removing legacy engine binaries, extraneous dependencies, docs and test files left by older builds.</p>
-        <ul>
-          <li>~14.2 MB installer — minimal runtime set.</li>
-          <li>WebView2 runtime installed silently only when missing.</li>
-          <li>Workspace scripts, accounts and logs are never deleted.</li>
-        </ul>
-      </div>
-      <div class="tab-panel" id="p-support" role="tabpanel">
-        <h3>Ready out of the box.</h3>
-        <p>Meitnerium runs on 64-bit Windows 10 and 11 with standard user privileges — no administrator elevation required for installation.</p>
-        <ul>
-          <li>Windows 10 / 11 (x64), WebView2 runtime (auto-installed if absent).</li>
-          <li>Internet connection required for signed update checks and server login.</li>
-          <li>Updates over HTTPS; no manual re-download needed.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section reveal">
-      <div class="section-title"><h2>Get started.</h2><small>ONE CLICK</small></div>
-      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
-        <div><span class="num">V0.0.1</span><h3>Meitnerium Executor</h3><p>Protected installer · silent signed updates · clean runtime.</p></div>
-        <a class="btn" href="/download">GO TO DOWNLOAD →</a>
-      </div>
+    <section class="grid" id="features">
+      <article class="card"><span class="num">01 / FOCUS</span><h3>Minimal interface</h3><p>A clean layout built for one purpose — no clutter, no unwanted extras.</p></article>
+      <article class="card"><span class="num">02 / UPDATES</span><h3>Always current</h3><p>Open the app and it keeps itself up to date automatically on the next launch.</p></article>
+      <article class="card"><span class="num">03 / CLEAN</span><h3>Nothing extra</h3><p>Only the files needed to run are installed. Old files are removed with each update.</p></article>
     </section>
   </div>
   <footer><span>© <span id="year"></span> MEITNERIUM</span><span>EXECUTOR · OFFICIAL WEBSITE</span></footer>

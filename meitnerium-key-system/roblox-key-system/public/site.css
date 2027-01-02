@@ -57,17 +57,6 @@ h1,h2,h3{font-family:Sora,sans-serif;letter-spacing:-.05em;margin:0}
   border-top:1px solid var(--line);padding-top:28px;margin-bottom:26px}
 .section-title h2{font-size:clamp(24px,3.4vw,36px)}
 .section-title small{color:var(--dim);font-size:10px;letter-spacing:.18em;font-weight:800}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.tab{padding:10px 16px;border:1px solid var(--line);background:transparent;color:var(--muted);
-  font:800 10px Manrope,sans-serif;letter-spacing:.14em;cursor:pointer;transition:.2s}
-.tab:hover{color:var(--fg);border-color:#444}
-.tab[aria-selected="true"]{background:#f5f5f5;color:#050505;border-color:#f5f5f5}
-.tab-panel{display:none;padding:28px;border:1px solid var(--line);background:linear-gradient(145deg,#101013,#08080a)}
-.tab-panel.open{display:block;animation:fade .25s ease}
-.tab-panel h3{font-size:20px;margin-bottom:10px}
-.tab-panel p{color:var(--muted);max-width:760px;font-size:13px;line-height:1.85}
-.tab-panel ul{margin:16px 0 0;padding-left:18px;color:var(--muted);font-size:12px;line-height:2}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .download-panel{max-width:760px;margin:0 auto;padding:44px;border:1px solid var(--line);
   background:linear-gradient(155deg,#111115,#08080a)}
 .download-panel h1{font:700 clamp(36px,6vw,56px)/1.1 Sora,sans-serif;margin:18px 0 12px}

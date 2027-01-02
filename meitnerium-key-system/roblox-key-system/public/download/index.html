@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#050505">
-  <meta name="description" content="Download Meitnerium V0.0.1 — protected Windows installer with silent signed auto-updates.">
+  <meta name="description" content="Download Meitnerium V0.0.1 for Windows.">
   <title>Download · Meitnerium V0.0.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,40 +17,30 @@
       <a class="brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a>
       <div class="nav-links">
         <a href="/">HOME</a>
-        <a href="/#features">FEATURES</a>
         <a href="/download" class="active">DOWNLOAD</a>
       </div>
     </nav>
 
     <section class="hero" style="padding-top:54px;padding-bottom:56px">
       <div class="download-panel">
-        <span class="kicker">OFFICIAL RELEASE &nbsp;·&nbsp; <span id="dl-version">V0.0.1</span></span>
+        <span class="kicker">OFFICIAL RELEASE &nbsp;·&nbsp; V0.0.1</span>
         <h1>Download Meitnerium.</h1>
-        <p>Protected Windows installer with silent, cryptographically signed updates. Open the app once and it keeps itself current automatically.</p>
+        <p>Protected Windows installer. Open the app once and it keeps itself up to date automatically.</p>
         <a class="btn" href="/download/MeitneriumExecutor-Setup.exe" download>DOWNLOAD INSTALLER ↓</a>
         <div class="meta">
           <div><span>PLATFORM</span><strong>Windows 10 / 11 · x64</strong></div>
-          <div><span>INSTALLER SIZE</span><strong id="dl-size">14.2 MB</strong></div>
-          <div><span>PRIVILEGES</span><strong>Standard user (no UAC)</strong></div>
-          <div><span>UPDATE CHANNEL</span><strong>Signed · automatic</strong></div>
+          <div><span>INSTALLER SIZE</span><strong>14.2 MB</strong></div>
+          <div><span>PRIVILEGES</span><strong>Standard user</strong></div>
+          <div><span>UPDATES</span><strong>Automatic</strong></div>
         </div>
         <div class="hashbox">
-          <code id="dl-sha">Loading SHA-256…</code>
+          <code id="dl-sha">Loading…</code>
           <button class="btn ghost small" data-copy="#dl-sha" type="button">COPY</button>
         </div>
-        <div style="margin-top:30px">
-          <details open><summary>Verify your download</summary>
-            <p>Run this in PowerShell after downloading, and compare with the SHA-256 above:<br>
+        <div style="margin-top:26px">
+          <details><summary>Verify your download</summary>
+            <p>Compare the SHA-256 above with:<br>
             <code class="mono">Get-FileHash "$env:USERPROFILE\Downloads\MeitneriumExecutor-Setup.exe" -Algorithm SHA256</code></p>
-          </details>
-          <details><summary>What happens on install</summary>
-            <p>Files are placed in <code class="mono">%LOCALAPPDATA%\Meitnerium Executor</code>. WebView2 runtime is installed silently only if missing. No registry autorun, no scheduled tasks, no administrator privileges.</p>
-          </details>
-          <details><summary>How updates work</summary>
-            <p>On each launch the app requests a server-signed release manifest, verifies the RSA-PSS signature with an embedded public key, pins the package SHA-256, defers while attached, and applies on the next clean launch while deleting obsolete files.</p>
-          </details>
-          <details><summary>Need help?</summary>
-            <p>Make sure you are connected to the internet for the first update check. If SmartScreen shows an "Unknown publisher" prompt, verify the SHA-256 above before choosing "More info → Run anyway".</p>
           </details>
         </div>
       </div>
@@ -58,7 +48,6 @@
         <div class="status-head"><b>LIVE STATUS</b><span class="pill"><i class="dot off" id="api-dot"></i><span id="api-label">Checking…</span></span></div>
         <div class="status-row"><span>Public version</span><strong>V0.0.1</strong></div>
         <div class="status-row"><span>Installer</span><strong>14.2 MB · x64</strong></div>
-        <p style="font-size:11px;color:var(--dim);margin:20px 0 0;line-height:1.7">The update server sleeps after inactivity on the free tier and wakes automatically on the first request.</p>
       </aside>
     </section>
   </div>
