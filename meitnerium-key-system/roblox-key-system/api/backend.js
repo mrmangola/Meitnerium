@@ -73,6 +73,13 @@ CREATE TABLE IF NOT EXISTS meitnerium_licenses (
   created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS meitnerium_licenses_user_idx ON meitnerium_licenses(user_id);
+CREATE TABLE IF NOT EXISTS meitnerium_update_reports (
+  id uuid PRIMARY KEY, event text NOT NULL, from_version text NOT NULL DEFAULT '',
+  to_version text NOT NULL DEFAULT '', status text NOT NULL DEFAULT 'ok',
+  ip_hash text, user_agent_hash text, details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  timestamp timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS meitnerium_update_reports_ts_idx ON meitnerium_update_reports(timestamp);
 CREATE TABLE IF NOT EXISTS meitnerium_subscriptions (
   id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES meitnerium_users(id) ON DELETE CASCADE,
   license_id uuid NOT NULL REFERENCES meitnerium_licenses(id) ON DELETE CASCADE,
@@ -341,6 +348,31 @@ function registerBackendRoutes(app, pool) {
     } catch {
       res.status(503).json({ error: 'Release signing key invalid.', code: 'signing_error' });
     }
+  });
+
+  // Client update telemetry (non-sensitive; no credentials or raw IPs stored).
+  router.post('/releases/report', apiLimit, async (req, res) => {
+    const allowed = new Set(['check', 'deferred', 'update_applied', 'startup']);
+    const event = String(req.body?.event || '');
+    const from = String(req.body?.fromVersion || '').slice(0, 24);
+    const to = String(req.body?.toVersion || '').slice(0, 24);
+    if (!allowed.has(event)) return res.status(400).json({ error: 'Invalid event.', code: 'bad_request' });
+    try {
+      await pool.query(
+        'INSERT INTO meitnerium_update_reports(id,event,from_version,to_version,status,ip_hash,user_agent_hash,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)',
+        [crypto.randomUUID(), event, from, to, 'ok', ipHash(req.ip, pepper), uaHash(req.headers['user-agent'], pepper),
+         JSON.stringify({ client: String(req.headers['x-client-version'] || '').slice(0, 24) })]);
+      console.log(`[update-report] ${event} ${from || '-'} -> ${to || '-'}`);
+      res.json({ ok: true });
+    } catch (e) { console.error('[api] update report', e.message); res.status(500).json({ error: 'An internal error occurred.', code: 'internal_error' }); }
+  });
+
+  router.get('/admin/update-reports', requireAuth, requireAdmin, apiLimit, async (_req, res) => {
+    try {
+      const r = await pool.query(
+        'SELECT event,from_version,to_version,status,ip_hash,timestamp FROM meitnerium_update_reports ORDER BY timestamp DESC LIMIT 100');
+      res.json(r.rows);
+    } catch { res.status(500).json({ error: 'An internal error occurred.', code: 'internal_error' }); }
   });
 
   app.use('/api', router);

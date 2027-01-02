@@ -8,7 +8,7 @@ const express = require('express');
 const { registerBackendRoutes, hashPassword, verifyPassword, canonicalManifest, signManifest } = require('./backend');
 
 function fakePool() {
-  const rows = { users: [], sessions: [], tokens: [], settings: [], licenses: [], audit: [] };
+  const rows = { users: [], sessions: [], tokens: [], settings: [], licenses: [], audit: [], reports: [] };
   const rowMatches = (row, where) => Object.entries(where).every(([k, v]) =>
     String(row[k]?.toISOString?.() ?? row[k]) === String(v?.toISOString?.() ?? v));
   return {
@@ -18,6 +18,12 @@ function fakePool() {
       if (s === 'SELECT 1' || s.startsWith('CREATE TABLE') || s.startsWith('CREATE INDEX'))
         return { rows: [], rowCount: 0 };
       if (s.startsWith('INSERT INTO meitnerium_audit_logs')) { rows.audit.push(params); return { rowCount: 1 }; }
+      if (s.startsWith('INSERT INTO meitnerium_update_reports')) {
+        rows.reports.push({ event: params[1], from_version: params[2], to_version: params[3], status: params[4], ip_hash: params[5], timestamp: new Date() });
+        return { rowCount: 1 };
+      }
+      if (s.startsWith('SELECT event,from_version,to_version,status,ip_hash,timestamp FROM meitnerium_update_reports'))
+        return { rows: rows.reports.slice(0, 100) };
       if (s.startsWith('SELECT 1 FROM meitnerium_users WHERE lower(username)')) {
         return { rowCount: rows.users.some(u => u.username.toLowerCase() === params[0].toLowerCase() || u.email === params[1]) ? 1 : 0 };
       }
@@ -173,5 +179,14 @@ test('auth, settings, refresh rotation and server-side admin licensing', async (
     assert.equal((await call(base, 'POST', '/api/auth/revoke', { refreshToken: refreshed.body.refreshToken })).status, 204);
     assert.equal((await call(base, 'POST', '/api/auth/refresh', { refreshToken: refreshed.body.refreshToken })).status, 401);
     assert.ok(pool.rows.audit.length > 0);
+
+    // Update telemetry: reports are stored server-side and admin-readable only.
+    assert.equal((await call(base, 'POST', '/api/releases/report', { event: 'bogus' })).status, 400);
+    assert.equal((await call(base, 'POST', '/api/releases/report', { event: 'update_applied', fromVersion: '3.0.4', toVersion: '3.0.5' })).status, 200);
+    assert.equal((await call(base, 'GET', '/api/admin/update-reports')).status, 401);
+    const adminReports = await call(base, 'GET', '/api/admin/update-reports', null, adminLogin.body.accessToken);
+    assert.equal(adminReports.status, 200);
+    assert.equal(adminReports.body[0].event, 'update_applied');
+    assert.equal(adminReports.body[0].to_version, '3.0.5');
   } finally { srv.close(); }
 });
