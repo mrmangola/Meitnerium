@@ -4,61 +4,107 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#050505">
-  <meta name="description" content="Meitnerium Executor V0.01 — precision, control, and a cleaner execution experience.">
+  <meta name="description" content="Meitnerium V0.0.1 — protected Windows executor with silent signed auto-updates and server-side authorization.">
   <title>Meitnerium — Executor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <style>
-    body{background:#050505;color:#f5f5f5;font-family:Manrope,sans-serif}
-    .executor-nav{height:82px;max-width:1160px;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between}
-    .executor-brand{display:flex;align-items:center;gap:12px;text-decoration:none;font:800 15px Sora,sans-serif;letter-spacing:.16em}
-    .executor-brand img{width:34px;height:34px;object-fit:contain}
-    .executor-nav a:last-child{font-size:13px;color:#aaa;text-decoration:none}
-    .executor-hero{min-height:calc(100vh - 150px);max-width:1160px;margin:auto;padding:90px 28px 110px;display:flex;align-items:center}
-    .executor-copy{max-width:720px}
-    .executor-kicker{font-size:11px;letter-spacing:.24em;color:#888;font-weight:800}
-    .executor-copy h1{font:700 clamp(48px,8vw,88px)/1.04 Sora,sans-serif;letter-spacing:-.075em;margin:24px 0}
-    .executor-copy h1 span{color:#777}
-    .executor-copy p{max-width:570px;color:#999;line-height:1.9;font-size:15px}
-    .executor-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
-    .executor-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:1px solid #eee;background:#f5f5f5;color:#050505;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.08em;transition:.2s}
-    .executor-button:hover{background:#fff;transform:translateY(-2px)}
-    .executor-button.secondary{background:transparent;color:#eee;border-color:#333}
-    .executor-quote{margin-top:38px;padding-left:18px;border-left:2px solid #eee;color:#f1f1f1;font:600 clamp(16px,2.2vw,21px)/1.55 Sora,sans-serif;letter-spacing:-.025em}
-    .executor-quote small{display:block;margin-top:9px;color:#666;font:700 9px Manrope,sans-serif;letter-spacing:.2em}
-    .executor-details{max-width:1160px;margin:0 auto;padding:25px 28px 100px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-    .detail-card{padding:25px;border:1px solid #242424;background:linear-gradient(145deg,#111,#080808);min-height:150px}
-    .detail-card span{font-size:9px;letter-spacing:.2em;color:#777;font-weight:800}
-    .detail-card h2{font:600 19px Sora,sans-serif;margin:16px 0 9px}
-    .detail-card p{font-size:12px;line-height:1.8;color:#888;margin:0}
-    .executor-release{max-width:1160px;margin:0 auto;padding:0 28px 72px}
-    .release-inner{border-top:1px solid #242424;padding-top:25px;display:flex;justify-content:space-between;gap:20px;align-items:center}
-    .release-inner strong{font:600 15px Sora,sans-serif}
-    .release-inner p{color:#777;font-size:11px;margin:8px 0 0}
-    .release-tag{border:1px solid #444;padding:9px 12px;font-size:10px;letter-spacing:.12em;color:#ddd;white-space:nowrap}
-    .executor-footer{max-width:1160px;margin:auto;padding:24px 28px;border-top:1px solid #1d1d1d;display:flex;justify-content:space-between;gap:12px;color:#666;font-size:10px;letter-spacing:.12em}
-    @media(max-width:700px){.executor-details{grid-template-columns:1fr;padding-bottom:65px}.release-inner{align-items:flex-start;flex-direction:column}}@media(max-width:600px){.executor-hero{padding-top:60px}.executor-footer{flex-direction:column}}
-  </style>
+  <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <nav class="executor-nav">
-    <a class="executor-brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a>
-    <a href="/download">DOWNLOAD</a>
-  </nav>
-  <main class="executor-hero">
-    <section class="executor-copy">
-      <span class="executor-kicker">MEITNERIUM · EXECUTOR · V0.01</span>
-      <h1>Built for<br><span>execution.</span></h1>
-      <p>Designed around a focused experience: a minimal interface, straightforward access, and a project built to evolve with every release. This is the beginning of Meitnerium.</p>\n      <div class="executor-quote">Unlock your next advantage.<small>BUILT TO MOVE BEYOND THE ORDINARY</small></div>
-      <div class="executor-actions">
-        <a class="executor-button" href="/download">DOWNLOAD MEITNERIUM ↗</a>
-        <a class="executor-button secondary" href="https://discord.gg/meitnerium" target="_blank" rel="noopener noreferrer">COMMUNITY</a>
+  <div class="wrap">
+    <nav class="top">
+      <a class="brand" href="/"><img src="/meitnerium-mark.svg" alt=""><span>MEITNERIUM</span></a>
+      <div class="nav-links">
+        <a href="/#features">FEATURES</a>
+        <a href="/#how">HOW IT WORKS</a>
+        <a href="/download" class="active">DOWNLOAD</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div>
+        <span class="kicker">OFFICIAL RELEASE &nbsp;·&nbsp; V0.0.1</span>
+        <h1>Built for<br><span>execution.</span></h1>
+        <p class="lead">Meitnerium is a protected Windows executor built around a minimal interface, server-verified updates, and clean runtime files. Nothing unnecessary is installed, and every release is checked before it reaches your PC.</p>
+        <div class="actions">
+          <a class="btn" href="/download">DOWNLOAD V0.0.1 ↓</a>
+          <a class="btn ghost" href="/#how">EXPLORE ARCHITECTURE</a>
+        </div>
+        <div class="quote">Unlock your next advantage.<small>BUILT TO MOVE BEYOND THE ORDINARY</small></div>
+      </div>
+      <aside class="status-card" aria-label="Release status">
+        <div class="status-head"><b>RELEASE STATUS</b><span class="pill"><i class="dot off" id="api-dot"></i><span id="api-label">Checking…</span></span></div>
+        <div class="status-row"><span>Public version</span><strong id="live-version">V0.0.1</strong></div>
+        <div class="status-row"><span>Platform</span><strong>Windows 10 / 11 · x64</strong></div>
+        <div class="status-row"><span>Install size</span><strong>14.2 MB</strong></div>
+        <div class="status-row"><span>Package SHA-256</span><strong class="mono" id="live-sha">—</strong></div>
+        <div class="status-row"><span>Update channel</span><strong id="live-pkg">Signed · auto-verified</strong></div>
+        <div class="status-row"><span>Permissions</span><strong>Server-validated</strong></div>
+      </aside>
+    </section>
+
+    <section class="grid reveal" id="features">
+      <article class="card"><span class="num">01 / PROTECTION</span><h3>Encrypted runtime</h3><p>UI, native helper, payload and dependencies ship in authenticated encrypted archives — decoded only into short-lived temp folders and wiped after use.</p></article>
+      <article class="card"><span class="num">02 / UPDATES</span><h3>Signed &amp; silent</h3><p>On launch, a signed manifest is verified with an embedded public key. Updates apply automatically on next clean launch and remove obsolete files.</p></article>
+      <article class="card"><span class="num">03 / CONTROL</span><h3>Server-side rules</h3><p>Accounts, sessions, permissions, settings and licensing are decided by the server. The client never decides its own authorization.</p></article>
+    </section>
+
+    <section class="section reveal" id="how">
+      <div class="section-title"><h2>Inside the release.</h2><small>INTERACTIVE OVERVIEW</small></div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-panel="p-update" aria-selected="true">AUTO UPDATE</button>
+        <button class="tab" role="tab" data-panel="p-security" aria-selected="false">SECURITY</button>
+        <button class="tab" role="tab" data-panel="p-clean" aria-selected="false">CLEAN INSTALL</button>
+        <button class="tab" role="tab" data-panel="p-support" aria-selected="false">REQUIREMENTS</button>
+      </div>
+      <div class="tab-panel open" id="p-update" role="tabpanel">
+        <h3>Always current, never interrupted.</h3>
+        <p>Every launch silently asks the update server for the signed release manifest. If a newer build exists, the package is downloaded, its SHA-256 is pinned against the manifest, and files are staged for the next clean launch.</p>
+        <ul>
+          <li>Updates defer automatically while attached to a game session.</li>
+          <li>RSA-PSS SHA-256 signed manifest verified with an embedded public key.</li>
+          <li>Obsolete files from older versions are pruned; user scripts and settings are kept.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" id="p-security" role="tabpanel">
+        <h3>Protected by design.</h3>
+        <p>Private signing keys, database credentials and business rules live on the server only. The distributed host is stripped, LTO-compiled, and ships no readable source, plaintext helper, or secrets.</p>
+        <ul>
+          <li>Salted, SHA-256-authenticated encrypted runtime archives.</li>
+          <li>Short-lived access tokens with rotating refresh tokens on the server.</li>
+          <li>No hardcoded passwords, API keys, or private keys in distributed files.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" id="p-clean" role="tabpanel">
+        <h3>Only what it needs.</h3>
+        <p>The installer and updater enforce a strict file allowlist, removing legacy engine binaries, extraneous dependencies, docs and test files left by older builds.</p>
+        <ul>
+          <li>~14.2 MB installer — minimal runtime set.</li>
+          <li>WebView2 runtime installed silently only when missing.</li>
+          <li>Workspace scripts, accounts and logs are never deleted.</li>
+        </ul>
+      </div>
+      <div class="tab-panel" id="p-support" role="tabpanel">
+        <h3>Ready out of the box.</h3>
+        <p>Meitnerium runs on 64-bit Windows 10 and 11 with standard user privileges — no administrator elevation required for installation.</p>
+        <ul>
+          <li>Windows 10 / 11 (x64), WebView2 runtime (auto-installed if absent).</li>
+          <li>Internet connection required for signed update checks and server login.</li>
+          <li>Updates over HTTPS; no manual re-download needed.</li>
+        </ul>
       </div>
     </section>
-  </main>
-  <footer class="executor-footer"><span>© <span id="year"></span> MEITNERIUM</span><span>EXECUTOR · OFFICIAL WEBSITE</span></footer>
-  <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
+
+    <section class="section reveal">
+      <div class="section-title"><h2>Get started.</h2><small>ONE CLICK</small></div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
+        <div><span class="num">V0.0.1</span><h3>Meitnerium Executor</h3><p>Protected installer · silent signed updates · clean runtime.</p></div>
+        <a class="btn" href="/download">GO TO DOWNLOAD →</a>
+      </div>
+    </section>
+  </div>
+  <footer><span>© <span id="year"></span> MEITNERIUM</span><span>EXECUTOR · OFFICIAL WEBSITE</span></footer>
+  <script src="/site.js"></script>
 </body>
 </html>
