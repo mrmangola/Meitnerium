@@ -81,7 +81,7 @@ h1,h2,h3{font-family:Sora,sans-serif;letter-spacing:-.05em;margin:0}
   border:1px solid var(--line);background:#08080a}
 .hashbox code{flex:1 1 auto;min-width:0;font-size:11px;color:var(--accent);
   white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
-.hashbox .btn{flex:none}
+.download-panel .hashbox .btn{width:auto;flex:none;margin-top:0;min-width:64px}
 details{border-top:1px solid var(--line-soft)}
 details summary{cursor:pointer;padding:16px 0;font:700 12px Sora,sans-serif;list-style:none;
   display:flex;justify-content:space-between;align-items:center}
