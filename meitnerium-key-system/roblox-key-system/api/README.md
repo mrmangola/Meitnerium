@@ -21,4 +21,4 @@ Current release: v3.0.5 (SHA-256 e5611f49f7ee29951c1412cf8362d2a683e864377e28cde
 
 Current release: v3.0.6 (SHA-256 18aceb3dbbc06f74db689bed27f250d6d5e53b2008914bd2b196d56092a2f2fc).
 
-Current release: v3.0.8 (SHA-256 18e6b490926e979bcfde8529baaad450c5c078adcfab65739b5ef2cce89cf260).
+Current release: v3.0.7 (SHA-256 780c71d9dec41f6fd29d3b8a42bea9157fcb2dea876470ed911058992b1d33bf).
