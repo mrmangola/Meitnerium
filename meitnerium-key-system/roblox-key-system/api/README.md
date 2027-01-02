@@ -1,0 +1,16 @@
+# Meitnerium backend module
+
+API-compatible Node/Express implementation of the Meitnerium secure backend,
+mounted at `/api/*` on the existing EthioDeploy project. Uses the project's
+PostgreSQL pool (`DATABASE_URL`) and creates `meitnerium_*` tables on startup.
+
+Endpoints: `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`,
+`/api/auth/revoke`, `/api/auth/me`, `/api/settings`, `/api/licenses/me`,
+`/api/admin/licenses`, `/api/releases/manifest`, `/api/health`.
+
+Server-side environment variables (set encrypted in EthioDeploy):
+`JWT_SECRET`, `IP_PEPPER`, `RELEASE_VERSION`, `RELEASE_SHA256`,
+`RELEASE_PACKAGE_URL`, `RELEASE_PRIVATE_KEY_PEM` (escaped `\n` PEM, server only).
+
+Run tests: `npm test`. The separate ASP.NET Core backend with the same API
+contract lives in `mrmangola/Meitnerium-API`.
