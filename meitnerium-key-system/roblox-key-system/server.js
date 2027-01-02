@@ -1707,7 +1707,10 @@ app.post("/api/keys/validate", publicLimiter, async (req, res) => {
   res.json({ valid: true, expiresAt: row.expires_at, hwidEnabled: row.hwid_enabled, scriptSlug: row.script_slug || null });
 });
 
-// Forward unmatched /api/* requests to the separate ASP.NET Core backend.
+// Meitnerium secure backend routes (auth, settings, licenses, signed releases).
+require("./api/backend").registerBackendRoutes(app, pool);
+
+// Forward unmatched /api/* requests to an optional separate backend.
 // BACKEND_URL is a server-side env var (never exposed to clients).
 app.use("/api", (req, res) => {
   const target = process.env.BACKEND_URL;
